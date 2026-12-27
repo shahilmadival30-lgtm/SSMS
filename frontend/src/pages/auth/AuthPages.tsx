@@ -9,7 +9,7 @@ import api, { extractErrorMessage } from '../../api/client';
 const DEMO_ACCOUNTS = [
   { role: 'Student', email: 'student@sait.edu', pass: 'Student@123' },
   { role: 'Teacher', email: 'teacher@sait.edu', pass: 'Teacher@123' },
-  { role: 'HOD (CSE)', email: 'hod.cse@sait.edu', pass: 'Hod@12345' },
+  { role: 'HOD', email: 'hod.cse@sait.edu', pass: 'Hod@12345' },
   { role: 'Admin', email: 'admin@sait.edu', pass: 'Admin@123' },
 ];
 

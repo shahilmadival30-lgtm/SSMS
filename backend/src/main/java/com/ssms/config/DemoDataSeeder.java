@@ -178,7 +178,7 @@ public class DemoDataSeeder implements ApplicationRunner {
         // 5. Departments
         Department cse = createDept(inst, "CSE", "Computer Science & Engineering", "Block A", "cse@sait.edu", hodUser);
         Department ece = createDept(inst, "ECE", "Electronics & Communication", "Block B", "ece@sait.edu", null);
-        Department mech = createDept(inst, "ME", "Mechanical Engineering", "Block C", "me@sait.edu", null);
+        createDept(inst, "ME", "Mechanical Engineering", "Block C", "me@sait.edu", null);
         Department mba = createDept(inst, "MBA", "School of Management", "Block D", "mba@sait.edu", null);
 
         // 6. Courses & Semesters
