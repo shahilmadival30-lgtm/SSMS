@@ -660,9 +660,414 @@ public class DemoDataSeeder implements ApplicationRunner {
             enriched += 8;
         }
 
+        enriched += seedAdditionalPeople(inst, admin, principal);
+
         if (enriched > 0) {
             log.info("Enriched seeded accounts with person-specific data ({} updates/additions).", enriched);
         }
+    }
+
+    /**
+     * Idempotently adds additional HODs (ECE, ME, MBA), Teachers (CSE, ECE, ME, MBA),
+     * and Students across all 4 departments with full personal details, subject allocations,
+     * attendance, exam marks/results, fee ledgers, and notifications.
+     */
+    private int seedAdditionalPeople(Institution inst, User admin, User principal) {
+        int added = 0;
+        User actor = admin != null ? admin : principal;
+        AcademicYear ay = yearRepo.findFirstByInstitutionIdAndCurrentTrue(inst.getId()).orElse(null);
+        if (ay == null) return 0;
+
+        // 1. Ensure all 4 departments exist
+        Department cse = deptRepo.findByInstitutionIdAndCode(inst.getId(), "CSE").orElse(null);
+        Department ece = deptRepo.findByInstitutionIdAndCode(inst.getId(), "ECE").orElse(null);
+        Department me = deptRepo.findByInstitutionIdAndCode(inst.getId(), "ME").orElse(null);
+        Department mba = deptRepo.findByInstitutionIdAndCode(inst.getId(), "MBA").orElse(null);
+        if (cse == null || ece == null) return 0;
+
+        // 2. Ensure courses, semesters, subjects & sections for all 4 departments
+        List<Course> courses = courseRepo.findByInstitutionIdAndDeletedFalseOrderByNameAsc(inst.getId());
+        Course btechCs = courses.stream().filter(c -> "BTECH-CS".equalsIgnoreCase(c.getCode())).findFirst().orElse(null);
+        Course btechEce = courses.stream().filter(c -> "BTECH-ECE".equalsIgnoreCase(c.getCode())).findFirst().orElse(null);
+        Course btechMe = me == null ? null : courses.stream()
+                .filter(c -> "BTECH-ME".equalsIgnoreCase(c.getCode())).findFirst()
+                .orElseGet(() -> createCourse(inst, me, "BTECH-ME", "B.Tech Mechanical Engineering", "UNDERGRADUATE", 4, 8));
+        Course mbaGen = mba == null ? null : courses.stream()
+                .filter(c -> "MBA-GEN".equalsIgnoreCase(c.getCode())).findFirst()
+                .orElseGet(() -> createCourse(inst, mba, "MBA-GEN", "Master of Business Administration", "POSTGRADUATE", 2, 4));
+        if (btechCs == null || btechEce == null) return 0;
+
+        Semester csSem3 = ensureSemesters(btechCs, ay, 8).get(2);
+        Semester eceSem3 = ensureSemesters(btechEce, ay, 8).get(2);
+        Semester meSem3 = btechMe != null ? ensureSemesters(btechMe, ay, 8).get(2) : null;
+        Semester mbaSem1 = mbaGen != null ? ensureSemesters(mbaGen, ay, 4).get(0) : null;
+
+        Subject cn = ensureSubject(inst, cse, btechCs, csSem3, "CS305", "Computer Networks", "3.0", "THEORY");
+        Subject de = ensureSubject(inst, ece, btechEce, eceSem3, "EC302", "Digital Electronics", "3.0", "THEORY");
+        Subject thermo = (me != null && meSem3 != null)
+                ? ensureSubject(inst, me, btechMe, meSem3, "ME301", "Engineering Thermodynamics", "4.0", "THEORY") : null;
+        Subject finMgmt = (mba != null && mbaSem1 != null)
+                ? ensureSubject(inst, mba, mbaGen, mbaSem1, "MB101", "Financial Management", "4.0", "THEORY") : null;
+
+        // 3. Add 3 more HODs (ECE, ME, MBA) — bringing HOD total from 1 -> 4
+        User hodEceUser = ensureUser(inst, "hod.ece", "hod.ece@sait.edu", "Hod@12345", "Dr. Arvind", "Krishnan", "HOD", "+91 98450 10011");
+        User hodMeUser = ensureUser(inst, "hod.me", "hod.me@sait.edu", "Hod@12345", "Dr. Sanjay", "Kulkarni", "HOD", "+91 98450 10012");
+        User hodMbaUser = ensureUser(inst, "hod.mba", "hod.mba@sait.edu", "Hod@12345", "Dr. Kavita", "Iyer", "HOD", "+91 98450 10013");
+
+        if (ece.getHodUser() == null && hodEceUser != null) { ece.setHodUser(hodEceUser); deptRepo.save(ece); added++; }
+        if (me != null && me.getHodUser() == null && hodMeUser != null) { me.setHodUser(hodMeUser); deptRepo.save(me); added++; }
+        if (mba != null && mba.getHodUser() == null && hodMbaUser != null) { mba.setHodUser(hodMbaUser); deptRepo.save(mba); added++; }
+
+        Faculty fHodEce = ensureFaculty(inst, hodEceUser, ece, "SAIT-FAC-0004", "Professor & HOD",
+                "Ph.D. Signal Processing", "Wireless Communications", 14,
+                LocalDate.of(1981, 6, 18), "MALE", "A+", "14 Malleshwaram 8th Cross", "Bengaluru", "Karnataka", "+91 98450 77004");
+        Faculty fHodMe = me == null ? null : ensureFaculty(inst, hodMeUser, me, "SAIT-FAC-0005", "Professor & HOD",
+                "Ph.D. Thermal Engineering", "Fluid Dynamics & Robotics", 18,
+                LocalDate.of(1976, 12, 3), "MALE", "O+", "51 Basavanagudi Gandhi Bazaar", "Bengaluru", "Karnataka", "+91 98450 77005");
+        Faculty fHodMba = mba == null ? null : ensureFaculty(inst, hodMbaUser, mba, "SAIT-FAC-0006", "Professor & HOD",
+                "Ph.D. Finance & Strategy", "Corporate Finance", 15,
+                LocalDate.of(1980, 8, 25), "FEMALE", "AB+", "9 Whitefield Palm Meadows", "Bengaluru", "Karnataka", "+91 98450 77006");
+
+        // 4. Add 4 more Teachers (CSE, ECE, ME, MBA) — bringing Teachers from 2 -> 6 (Faculty total 3 -> 10)
+        User tCse2User = ensureUser(inst, "neha.joshi", "neha.joshi@sait.edu", "Teacher@123", "Neha", "Joshi", "TEACHER", "+91 98450 10021");
+        User tEce2User = ensureUser(inst, "siddharth.menon", "siddharth.menon@sait.edu", "Teacher@123", "Siddharth", "Menon", "TEACHER", "+91 98450 10022");
+        User tMe1User = ensureUser(inst, "pooja.deshpande", "pooja.deshpande@sait.edu", "Teacher@123", "Pooja", "Deshpande", "TEACHER", "+91 98450 10023");
+        User tMba1User = ensureUser(inst, "raghav.bhat", "raghav.bhat@sait.edu", "Teacher@123", "Raghavendra", "Bhat", "TEACHER", "+91 98450 10024");
+
+        Faculty fTCse2 = ensureFaculty(inst, tCse2User, cse, "SAIT-FAC-0007", "Assistant Professor",
+                "M.Tech Cloud Computing", "Computer Networks & Security", 7,
+                LocalDate.of(1990, 5, 11), "FEMALE", "B+", "33 JP Nagar 2nd Phase", "Bengaluru", "Karnataka", "+91 98450 77007");
+        Faculty fTEce2 = ensureFaculty(inst, tEce2User, ece, "SAIT-FAC-0008", "Associate Professor",
+                "Ph.D. Embedded Systems", "FPGA & IoT Hardware", 11,
+                LocalDate.of(1985, 10, 19), "MALE", "O+", "64 Marathahalli Ring Road", "Bengaluru", "Karnataka", "+91 98450 77008");
+        Faculty fTMe1 = me == null ? null : ensureFaculty(inst, tMe1User, me, "SAIT-FAC-0009", "Assistant Professor",
+                "M.Tech CAD/CAM", "Manufacturing Automation", 8,
+                LocalDate.of(1989, 1, 28), "FEMALE", "A-", "18 Rajajinagar 3rd Block", "Bengaluru", "Karnataka", "+91 98450 77009");
+        Faculty fTMba1 = mba == null ? null : ensureFaculty(inst, tMba1User, mba, "SAIT-FAC-0010", "Associate Professor",
+                "Ph.D. Marketing Analytics", "Business Strategy & Data", 9,
+                LocalDate.of(1987, 3, 9), "MALE", "B-", "27 Electronic City Phase 1", "Bengaluru", "Karnataka", "+91 98450 77010");
+
+        Section csSecA = ensureSection(inst, btechCs, csSem3, "A", 60, tCse2User);
+        Section eceSecA = ensureSection(inst, btechEce, eceSem3, "A", 60, tEce2User);
+        Section meSecA = (btechMe != null && meSem3 != null) ? ensureSection(inst, btechMe, meSem3, "A", 60, tMe1User) : null;
+        Section mbaSecA = (mbaGen != null && mbaSem1 != null) ? ensureSection(inst, mbaGen, mbaSem1, "A", 60, tMba1User) : null;
+
+        ensureFacSub(fTCse2, cn, csSecA, ay);
+        ensureFacSub(fHodEce, de, eceSecA, ay);
+        ensureFacSub(fTEce2, de, eceSecA, ay);
+        ensureFacSub(fTMe1, thermo, meSecA, ay);
+        ensureFacSub(fHodMe, thermo, meSecA, ay);
+        ensureFacSub(fTMba1, finMgmt, mbaSecA, ay);
+        ensureFacSub(fHodMba, finMgmt, mbaSecA, ay);
+
+        // 5-day attendance for all new faculty
+        added += seedFacultyAttendance(inst, fHodEce, actor, -1, null, null);
+        added += seedFacultyAttendance(inst, fHodMe, actor, 1, "LEAVE", "Faculty senate meeting");
+        added += seedFacultyAttendance(inst, fHodMba, actor, -1, null, null);
+        added += seedFacultyAttendance(inst, fTCse2, actor, -1, null, null);
+        added += seedFacultyAttendance(inst, fTEce2, actor, 3, "LEAVE", "Industry lab visit");
+        added += seedFacultyAttendance(inst, fTMe1, actor, -1, null, null);
+        added += seedFacultyAttendance(inst, fTMba1, actor, -1, null, null);
+
+        // 5. Add 8 more Students across CSE, ECE, ME, and MBA — bringing Students from 4 -> 12
+        Scholarship merit = scholarshipRepo.findByInstitutionIdOrderByNameAsc(inst.getId()).stream()
+                .filter(s -> "MERIT-20".equalsIgnoreCase(s.getCode())).findFirst().orElse(null);
+
+        List<FeeStructure> allFees = feeStructRepo.findByInstitutionIdOrderByCreatedAtDesc(inst.getId());
+        FeeStructure fsCs = allFees.stream().filter(f -> f.getCourse().getId().equals(btechCs.getId())).findFirst().orElse(null);
+        FeeStructure fsEce = allFees.stream().filter(f -> f.getCourse().getId().equals(btechEce.getId())).findFirst().orElse(null);
+        FeeStructure fsMe = (btechMe != null && meSem3 != null)
+                ? allFees.stream().filter(f -> f.getCourse().getId().equals(btechMe.getId())).findFirst()
+                    .orElseGet(() -> createFeeStructure(inst, btechMe, meSem3, ay, "B.Tech ME — Semester 3 Tuition & Lab Fee",
+                            "52000.00", "3500.00", "6000.00", "2500.00", "64000.00", 28))
+                : null;
+        FeeStructure fsMba = (mbaGen != null && mbaSem1 != null)
+                ? allFees.stream().filter(f -> f.getCourse().getId().equals(mbaGen.getId())).findFirst()
+                    .orElseGet(() -> createFeeStructure(inst, mbaGen, mbaSem1, ay, "MBA — Semester 1 Tuition Fee",
+                            "72000.00", "4000.00", "2000.00", "3000.00", "81000.00", 21))
+                : null;
+
+        // CSE Students (3 new)
+        Student s5 = ensureStudent(inst, "aarav.gupta", "aarav.gupta@sait.edu", "Aarav", "Gupta", "+91 98450 20005",
+                cse, btechCs, csSem3, csSecA, ay, "SAIT-STU-2026-0005", "ADM202600005", "CS26004",
+                LocalDate.of(2006, 2, 11), "MALE", "O+", "Indian", "General",
+                "Rajesh Gupta", "+91 98450 55005", "rajesh.gupta@example.com", "FATHER",
+                "12 Malviya Nagar", "Jaipur", "Rajasthan", "302017", "CBSE Class XII — 89.2%");
+        Student s6 = ensureStudent(inst, "megha.nair", "megha.nair@sait.edu", "Megha", "Nair", "+91 98450 20006",
+                cse, btechCs, csSem3, csSecA, ay, "SAIT-STU-2026-0006", "ADM202600006", "CS26005",
+                LocalDate.of(2006, 9, 5), "FEMALE", "A+", "Indian", "General",
+                "Sunil Nair", "+91 98450 55006", "sunil.nair@example.com", "FATHER",
+                "45 Marine Drive Apartments", "Kochi", "Kerala", "682031", "ISC Class XII — 96.1%");
+        Student s7 = ensureStudent(inst, "aditya.kulkarni", "aditya.kulkarni@sait.edu", "Aditya", "Kulkarni", "+91 98450 20007",
+                cse, btechCs, csSem3, csSecA, ay, "SAIT-STU-2026-0007", "ADM202600007", "CS26006",
+                LocalDate.of(2005, 12, 22), "MALE", "B+", "Indian", "General",
+                "Prakash Kulkarni", "+91 98450 55007", "prakash.kulkarni@example.com", "FATHER",
+                "78 Kothrud Hillview", "Pune", "Maharashtra", "411038", "MSBSHSE Class XII — 87.5%");
+
+        // ECE Students (3 new)
+        Student s8 = ensureStudent(inst, "sneha.rao", "sneha.rao@sait.edu", "Sneha", "Rao", "+91 98450 20008",
+                ece, btechEce, eceSem3, eceSecA, ay, "SAIT-STU-2026-0008", "ADM202600008", "EC26002",
+                LocalDate.of(2006, 4, 17), "FEMALE", "AB-", "Indian", "General",
+                "Mohan Rao", "+91 98450 55008", "mohan.rao@example.com", "FATHER",
+                "29 Saraswathipuram", "Mysuru", "Karnataka", "570009", "Karnataka PUC — 94.8%");
+        Student s9 = ensureStudent(inst, "varun.hegde", "varun.hegde@sait.edu", "Varun", "Hegde", "+91 98450 20009",
+                ece, btechEce, eceSem3, eceSecA, ay, "SAIT-STU-2026-0009", "ADM202600009", "EC26003",
+                LocalDate.of(2005, 10, 30), "MALE", "O-", "Indian", "OBC",
+                "Deepak Hegde", "+91 98450 55009", "deepak.hegde@example.com", "FATHER",
+                "16 Kadri Kambla Road", "Mangaluru", "Karnataka", "575004", "Karnataka PUC — 81.4%");
+        Student s10 = ensureStudent(inst, "tanvi.joshi", "tanvi.joshi@sait.edu", "Tanvi", "Joshi", "+91 98450 20010",
+                ece, btechEce, eceSem3, eceSecA, ay, "SAIT-STU-2026-0010", "ADM202600010", "EC26004",
+                LocalDate.of(2006, 6, 8), "FEMALE", "A+", "Indian", "General",
+                "Anil Joshi", "+91 98450 55010", "anil.joshi@example.com", "FATHER",
+                "91 Dharampeth Extension", "Nagpur", "Maharashtra", "440010", "CBSE Class XII — 90.7%");
+
+        // ME & MBA Students (2 new)
+        Student s11 = (me == null || btechMe == null || meSem3 == null) ? null :
+                ensureStudent(inst, "karthik.gowda", "karthik.gowda@sait.edu", "Karthik", "Gowda", "+91 98450 20011",
+                        me, btechMe, meSem3, meSecA, ay, "SAIT-STU-2026-0011", "ADM202600011", "ME26001",
+                        LocalDate.of(2006, 1, 15), "MALE", "B+", "Indian", "OBC",
+                        "Ramesh Gowda", "+91 98450 55011", "ramesh.gowda@example.com", "FATHER",
+                        "5 Vidyanagar Main Road", "Hubballi", "Karnataka", "580031", "Karnataka PUC — 88.3%");
+        Student s12 = (mba == null || mbaGen == null || mbaSem1 == null) ? null :
+                ensureStudent(inst, "nandini.kapoor", "nandini.kapoor@sait.edu", "Nandini", "Kapoor", "+91 98450 20012",
+                        mba, mbaGen, mbaSem1, mbaSecA, ay, "SAIT-STU-2026-0012", "ADM202600012", "MB26001",
+                        LocalDate.of(2002, 8, 19), "FEMALE", "A+", "Indian", "General",
+                        "Vikash Kapoor", "+91 98450 55012", "vikash.kapoor@example.com", "FATHER",
+                        "104 Bandra West Linking Road", "Mumbai", "Maharashtra", "400050", "B.Com Honours — 86.7%");
+
+        // 6. Seed student attendance (idempotent per student/subject/date/slot)
+        LocalDate attStart = LocalDate.now().minusDays(10);
+        Faculty f1 = facultyRepo.findByInstitutionIdAndDeletedFalseOrderByFacultyCodeAsc(inst.getId()).stream()
+                .filter(f -> "SAIT-FAC-0002".equals(f.getFacultyCode())).findFirst().orElse(fTCse2);
+        Faculty f2 = facultyRepo.findByInstitutionIdAndDeletedFalseOrderByFacultyCodeAsc(inst.getId()).stream()
+                .filter(f -> "SAIT-FAC-0003".equals(f.getFacultyCode())).findFirst().orElse(fTEce2);
+        Subject signals = subRepo.findByInstitutionIdAndDeletedFalseOrderByCodeAsc(inst.getId()).stream()
+                .filter(s -> "EC301".equals(s.getCode())).findFirst().orElse(de);
+
+        added += seedStudentAttendance(inst, s5, cn, csSecA, fTCse2, attStart, 8, new int[]{5}, tCse2User);
+        added += seedStudentAttendance(inst, s6, cn, csSecA, fTCse2, attStart, 8, new int[]{}, tCse2User);
+        added += seedStudentAttendance(inst, s7, cn, csSecA, fTCse2, attStart, 8, new int[]{2}, tCse2User);
+        added += seedStudentAttendance(inst, s8, de, eceSecA, fTEce2, attStart, 8, new int[]{}, tEce2User);
+        added += seedStudentAttendance(inst, s9, signals, eceSecA, f2, attStart, 8, new int[]{0, 3, 6}, f2 != null ? f2.getUser() : actor);
+        added += seedStudentAttendance(inst, s10, de, eceSecA, fTEce2, attStart, 8, new int[]{4}, tEce2User);
+        added += seedStudentAttendance(inst, s11, thermo, meSecA, fTMe1, attStart, 8, new int[]{1}, tMe1User);
+        added += seedStudentAttendance(inst, s12, finMgmt, mbaSecA, fTMba1, attStart, 8, new int[]{}, tMba1User);
+
+        // 7. Seed exam marks & published results for new CSE & ECE students on existing exams
+        List<Examination> exams = examRepo.findByInstitutionIdOrderByStartDateDesc(inst.getId());
+        Examination csExam = exams.stream().filter(e -> "Mid-Semester Examination — Fall 2026".equals(e.getName())).findFirst().orElse(null);
+        Examination eceExam = exams.stream().filter(e -> "ECE Mid-Semester Examination — Fall 2026".equals(e.getName())).findFirst().orElse(null);
+
+        if (csExam != null) {
+            List<ExamSubject> csEs = examSubRepo.findByExaminationIdOrderByExamDateAsc(csExam.getId());
+            if (csEs.size() >= 3) {
+                added += ensureStudentResult(inst, csExam, s5, csSem3, csEs.subList(0, 3),
+                        List.of(new int[]{31, 45, 8}, new int[]{33, 47, 9}, new int[]{29, 43, 8}), f1 != null ? f1.getUser() : actor);
+                added += ensureStudentResult(inst, csExam, s6, csSem3, csEs.subList(0, 3),
+                        List.of(new int[]{39, 55, 10}, new int[]{38, 53, 9}, new int[]{36, 51, 9}), f1 != null ? f1.getUser() : actor);
+                added += ensureStudentResult(inst, csExam, s7, csSem3, csEs.subList(0, 3),
+                        List.of(new int[]{27, 40, 7}, new int[]{30, 42, 8}, new int[]{28, 39, 7}), f1 != null ? f1.getUser() : actor);
+            }
+        }
+        if (eceExam != null) {
+            List<ExamSubject> eceEs = examSubRepo.findByExaminationIdOrderByExamDateAsc(eceExam.getId());
+            if (!eceEs.isEmpty()) {
+                List<ExamSubject> first = List.of(eceEs.get(0));
+                added += ensureStudentResult(inst, eceExam, s8, eceSem3, first, List.of(new int[]{37, 52, 9}), f2 != null ? f2.getUser() : actor);
+                added += ensureStudentResult(inst, eceExam, s9, eceSem3, first, List.of(new int[]{23, 33, 6}), f2 != null ? f2.getUser() : actor);
+                added += ensureStudentResult(inst, eceExam, s10, eceSem3, first, List.of(new int[]{33, 46, 9}), f2 != null ? f2.getUser() : actor);
+            }
+        }
+
+        // 8. Seed fee ledgers & verified payments (only if student has no fee ledger yet)
+        added += ensureFeeLedger(inst, s5, fsCs, null, new BigDecimal("67500.00"), "UPI", "UTR202600050005", actor);
+        added += ensureFeeLedger(inst, s6, fsCs, merit, new BigDecimal("54000.00"), "BANK_TRANSFER", "NEFT202600060006", actor);
+        added += ensureFeeLedger(inst, s7, fsCs, null, new BigDecimal("35000.00"), "CARD", "CARD202600070007", actor);
+        added += ensureFeeLedger(inst, s8, fsEce, merit, new BigDecimal("52800.00"), "BANK_TRANSFER", "NEFT202600080008", actor);
+        added += ensureFeeLedger(inst, s9, fsEce, null, BigDecimal.ZERO, null, null, actor);
+        added += ensureFeeLedger(inst, s10, fsEce, null, new BigDecimal("66000.00"), "UPI", "UTR202600100010", actor);
+        added += ensureFeeLedger(inst, s11, fsMe, null, new BigDecimal("40000.00"), "UPI", "UTR202600110011", actor);
+        added += ensureFeeLedger(inst, s12, fsMba, null, new BigDecimal("81000.00"), "BANK_TRANSFER", "NEFT202600120012", actor);
+
+        // 9. Targeted notifications for new HODs, Teachers, and Students
+        added += ensureNotification(hodEceUser, "ECE Department Assigned", "You are assigned as Head of Department for Electronics & Communication (4 students, 3 faculty).", "GENERAL", "/app/departments");
+        added += ensureNotification(hodMeUser, "Mechanical Department Active", "B.Tech ME Semester 3 section and faculty records are ready for review.", "GENERAL", "/app/departments");
+        added += ensureNotification(hodMbaUser, "MBA Semester 1 Ready", "MBA-GEN curriculum, MB101 Financial Management, and student ledger are active.", "GENERAL", "/app/departments");
+        added += ensureNotification(tCse2User, "Subject Assigned: CS305", "You are assigned to teach CS305 Computer Networks for B.Tech CS Section A.", "GENERAL", "/app/faculty");
+        added += ensureNotification(tEce2User, "Subject Assigned: EC302", "You are assigned to teach EC302 Digital Electronics for B.Tech ECE Section A.", "GENERAL", "/app/faculty");
+        added += ensureNotification(tMe1User, "Subject Assigned: ME301", "You are assigned to teach ME301 Engineering Thermodynamics for B.Tech ME Section A.", "GENERAL", "/app/faculty");
+        added += ensureNotification(tMba1User, "Subject Assigned: MB101", "You are assigned to teach MB101 Financial Management for MBA Section A.", "GENERAL", "/app/faculty");
+        if (s6 != null) added += ensureNotification(s6.getUser(), "Academic Merit Scholarship Applied", "MERIT-20 (20% tuition concession) is active on your Semester 3 fee ledger.", "FEE", "/app/fees");
+        if (s8 != null) added += ensureNotification(s8.getUser(), "Academic Merit Scholarship Applied", "MERIT-20 (20% tuition concession) is active on your B.Tech ECE fee ledger.", "FEE", "/app/fees");
+        if (s9 != null) added += ensureNotification(s9.getUser(), "Low Attendance Warning", "Your attendance in EC301 Signals & Systems is below 75%. Please attend upcoming lectures.", "ATTENDANCE", "/app/attendance");
+        if (s11 != null) added += ensureNotification(s11.getUser(), "Welcome to B.Tech ME Semester 3", "Your student profile, timetable, and fee ledger are now active in EduTrack.", "GENERAL", "/app");
+        if (s12 != null) added += ensureNotification(s12.getUser(), "Welcome to MBA Semester 1", "Your MBA enrollment and paid tuition receipt are available in EduTrack.", "FEE", "/app/fees");
+
+        return added;
+    }
+
+    private User ensureUser(Institution inst, String username, String email, String rawPass,
+                            String fn, String ln, String roleName, String phone) {
+        return userRepo.findByEmailIgnoreCaseAndDeletedFalse(email).orElseGet(() -> {
+            User u = createUser(inst, username, email, rawPass, fn, ln, roleName);
+            u.setPhone(phone);
+            return userRepo.save(u);
+        });
+    }
+
+    private List<Semester> ensureSemesters(Course c, AcademicYear ay, int count) {
+        List<Semester> existing = semRepo.findByCourseIdOrderBySemesterNumberAsc(c.getId());
+        if (existing.size() >= count) return existing;
+        Map<Integer, Semester> byNum = new HashMap<>();
+        existing.forEach(s -> byNum.put(s.getSemesterNumber(), s));
+        List<Semester> result = new ArrayList<>();
+        for (int i = 1; i <= count; i++) {
+            Semester s = byNum.get(i);
+            if (s == null) {
+                s = new Semester();
+                s.setCourse(c);
+                s.setSemesterNumber(i);
+                s.setName("Semester " + i);
+                s.setAcademicYear(ay);
+                s = semRepo.save(s);
+            }
+            result.add(s);
+        }
+        return result;
+    }
+
+    private Subject ensureSubject(Institution inst, Department d, Course c, Semester s,
+                                  String code, String name, String cr, String type) {
+        return subRepo.findByInstitutionIdAndDeletedFalseOrderByCodeAsc(inst.getId()).stream()
+                .filter(sub -> code.equalsIgnoreCase(sub.getCode()))
+                .findFirst()
+                .orElseGet(() -> createSubject(inst, d, c, s, code, name, cr, type));
+    }
+
+    private Section ensureSection(Institution inst, Course c, Semester s, String name, int cap, User advisor) {
+        return secRepo.findByCourseIdAndSemesterIdOrderByNameAsc(c.getId(), s.getId()).stream()
+                .filter(sec -> name.equalsIgnoreCase(sec.getName()))
+                .findFirst()
+                .orElseGet(() -> createSection(inst, c, s, name, cap, advisor));
+    }
+
+    private Faculty ensureFaculty(Institution inst, User u, Department d, String code, String desig,
+                                  String qual, String spec, int exp, LocalDate dob, String gender,
+                                  String bloodGroup, String address, String city, String state, String emerg) {
+        if (u == null || d == null) return null;
+        return facultyRepo.findByUserIdAndDeletedFalse(u.getId()).orElseGet(() -> {
+            Set<String> usedCodes = new HashSet<>();
+            facultyRepo.findByInstitutionIdAndDeletedFalseOrderByFacultyCodeAsc(inst.getId())
+                    .forEach(ef -> usedCodes.add(ef.getFacultyCode()));
+            String finalCode = code;
+            int seq = 100;
+            while (usedCodes.contains(finalCode)) {
+                finalCode = inst.getCode() + "-FAC-" + String.format("%04d", seq++);
+            }
+            Faculty f = createFaculty(inst, u, d, finalCode, desig, qual, spec, exp);
+            f.setDateOfBirth(dob);
+            f.setGender(gender);
+            f.setBloodGroup(bloodGroup);
+            f.setAddress(address);
+            f.setCity(city);
+            f.setState(state);
+            f.setEmergencyContact(emerg);
+            return facultyRepo.save(f);
+        });
+    }
+
+    private void ensureFacSub(Faculty f, Subject s, Section sec, AcademicYear ay) {
+        if (f == null || s == null || sec == null) return;
+        if (!facSubRepo.existsByFacultyIdAndSubjectIdAndSectionId(f.getId(), s.getId(), sec.getId())) {
+            assignFacSub(f, s, sec, ay);
+        }
+    }
+
+    private Student ensureStudent(Institution inst, String username, String email, String fn, String ln, String phone,
+                                  Department d, Course c, Semester sem, Section sec, AcademicYear ay,
+                                  String code, String adm, String roll, LocalDate dob, String gender, String blood,
+                                  String nationality, String category, String gName, String gPhone, String gEmail,
+                                  String gRel, String address, String city, String state, String postal, String prevEdu) {
+        Optional<User> existingUser = userRepo.findByEmailIgnoreCaseAndDeletedFalse(email);
+        if (existingUser.isPresent()) {
+            Optional<Student> existingStudent = studentRepo.findByUserIdAndDeletedFalse(existingUser.get().getId());
+            if (existingStudent.isPresent()) return existingStudent.get();
+        }
+        User u = existingUser.orElseGet(() -> ensureUser(inst, username, email, "Student@123", fn, ln, "STUDENT", phone));
+        String finalCode = code;
+        int cSeq = 100;
+        while (studentRepo.findByStudentCode(finalCode).isPresent()) {
+            finalCode = inst.getCode() + "-STU-2026-" + String.format("%04d", cSeq++);
+        }
+        String finalAdm = adm;
+        int aSeq = 100;
+        while (studentRepo.findByAdmissionNumber(finalAdm).isPresent()) {
+            finalAdm = "ADM2026" + String.format("%05d", aSeq++);
+        }
+        Student s = createStudent(inst, u, d, c, sem, sec, ay, finalCode, finalAdm, gName, gPhone, city);
+        s.setRollNumber(roll);
+        s.setDateOfBirth(dob);
+        s.setGender(gender);
+        s.setBloodGroup(blood);
+        s.setNationality(nationality);
+        s.setCategory(category);
+        s.setGuardianEmail(gEmail);
+        s.setGuardianRelation(gRel);
+        s.setAddress(address);
+        s.setState(state);
+        s.setPostalCode(postal);
+        s.setPreviousEducation(prevEdu);
+        return studentRepo.save(s);
+    }
+
+    private int seedStudentAttendance(Institution inst, Student s, Subject sub, Section sec, Faculty fac,
+                                      LocalDate start, int days, int[] absentIndices, User actor) {
+        if (s == null || sub == null || sec == null) return 0;
+        Set<Integer> absents = new HashSet<>();
+        for (int idx : absentIndices) absents.add(idx);
+        int added = 0;
+        for (int d = 0; d < days; d++) {
+            LocalDate dt = start.plusDays(d);
+            if (attRepo.findByStudentIdAndSubjectIdAndAttendanceDateAndSessionSlot(s.getId(), sub.getId(), dt, "SESSION_1").isEmpty()) {
+                markAtt(inst, s, sub, sec, fac, dt, absents.contains(d) ? "ABSENT" : "PRESENT", actor);
+                added++;
+            }
+        }
+        return added;
+    }
+
+    private int ensureStudentResult(Institution inst, Examination exam, Student s, Semester sem,
+                                    List<ExamSubject> esList, List<int[]> scores, User actor) {
+        if (s == null || exam == null || esList.isEmpty()) return 0;
+        if (resultRepo.findByExaminationIdAndStudentId(exam.getId(), s.getId()).isPresent()) return 0;
+        seedStudentMarksAndResult(inst, exam, s, sem, esList, scores, actor);
+        return 1;
+    }
+
+    private FeeStructure createFeeStructure(Institution inst, Course c, Semester sem, AcademicYear ay,
+                                            String name, String tuition, String exam, String lab, String other,
+                                            String total, int dueDays) {
+        FeeStructure fs = new FeeStructure();
+        fs.setInstitution(inst);
+        fs.setCourse(c);
+        fs.setSemester(sem);
+        fs.setAcademicYear(ay);
+        fs.setName(name);
+        fs.setTuitionFee(new BigDecimal(tuition));
+        fs.setExamFee(new BigDecimal(exam));
+        fs.setLabFee(new BigDecimal(lab));
+        fs.setOtherFee(new BigDecimal(other));
+        fs.setTotalFee(new BigDecimal(total));
+        fs.setDueDate(LocalDate.now().plusDays(dueDays));
+        return feeStructRepo.save(fs);
+    }
+
+    private int ensureFeeLedger(Institution inst, Student s, FeeStructure fs, Scholarship sch,
+                                BigDecimal paid, String method, String ref, User actor) {
+        if (s == null || fs == null) return 0;
+        if (!studentFeeRepo.findByStudentIdOrderByDueDateAsc(s.getId()).isEmpty()) return 0;
+        createStudentFeeAndPayment(inst, s, fs, sch, paid, method, ref, actor);
+        return 1;
     }
 
     private int setPhoneIfBlank(String email, String phone) {
@@ -842,7 +1247,7 @@ public class DemoDataSeeder implements ApplicationRunner {
         u.setFirstName(fn);
         u.setLastName(ln);
         u.setStatus("ACTIVE");
-        u.setRoles(Set.of(role));
+        u.setRoles(new HashSet<>(Set.of(role)));
         return userRepo.save(u);
     }
 

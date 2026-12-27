@@ -199,7 +199,7 @@ public class StudentController {
         u.setPhone(req.phone());
         u.setPasswordHash(passwordEncoder.encode(req.password() != null && req.password().length() >= 8 ? req.password() : "Student@123"));
         u.setStatus("ACTIVE");
-        u.setRoles(Set.of(studentRole));
+        u.setRoles(new HashSet<>(Set.of(studentRole)));
         User savedUser = userRepository.save(u);
 
         Semester sem = req.semesterId() != null ? semesterRepository.findById(req.semesterId()).orElse(null)

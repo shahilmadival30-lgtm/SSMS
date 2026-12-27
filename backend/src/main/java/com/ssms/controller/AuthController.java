@@ -151,7 +151,7 @@ public class AuthController {
         user.setPasswordHash(passwordEncoder.encode(req.password()));
         user.setPhone(req.phone());
         user.setStatus(needsApproval ? "PENDING" : "ACTIVE");
-        user.setRoles(Set.of(role));
+        user.setRoles(new HashSet<>(Set.of(role)));
         User saved = userRepository.save(user);
 
         auditService.logWithActor(inst != null ? inst.getId() : null, saved.getId(), saved.getUsername(),

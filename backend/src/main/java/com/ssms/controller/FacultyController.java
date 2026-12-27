@@ -119,7 +119,7 @@ public class FacultyController {
         u.setPhone(req.phone());
         u.setPasswordHash(passwordEncoder.encode(req.password() != null && req.password().length() >= 8 ? req.password() : "Faculty@123"));
         u.setStatus("ACTIVE");
-        u.setRoles(Set.of(role));
+        u.setRoles(new HashSet<>(Set.of(role)));
         User savedUser = userRepository.save(u);
 
         Faculty f = new Faculty();

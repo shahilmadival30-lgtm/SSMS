@@ -151,7 +151,7 @@ public class AdminController {
         u.setPasswordHash(passwordEncoder.encode(req.password()));
         u.setPhone(req.phone());
         u.setStatus("ACTIVE");
-        u.setRoles(Set.of(role));
+        u.setRoles(new HashSet<>(Set.of(role)));
         User saved = userRepository.save(u);
         auditService.log(instId, "CREATE", "USER", String.valueOf(saved.getId()), "Created user " + saved.getUsername() + " (" + roleCode + ")");
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok("User created", toUserMap(saved)));
