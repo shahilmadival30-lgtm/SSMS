@@ -30,7 +30,7 @@ interface AuthContextValue {
   loading: boolean;
   isAuthenticated: boolean;
   login: (identifier: string, password: string) => Promise<UserProfile>;
-  register: (payload: Record<string, unknown>) => Promise<UserProfile>;
+  register: (payload: Record<string, unknown>) => Promise<{ pendingApproval: boolean; message: string; user?: UserProfile }>;
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
   hasRole: (...roles: string[]) => boolean;
@@ -84,14 +84,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return profile;
   };
 
-  const register = async (payload: Record<string, unknown>): Promise<UserProfile> => {
+  const register = async (payload: Record<string, unknown>) => {
     const res = await api.post('/auth/register', payload);
-    const { accessToken, refreshToken, user: profile } = res.data.data;
-    localStorage.setItem('ssms_access_token', accessToken);
-    localStorage.setItem('ssms_refresh_token', refreshToken);
-    localStorage.setItem('ssms_user', JSON.stringify(profile));
-    setUser(profile);
-    return profile;
+    const { pendingApproval, accessToken, refreshToken, user: profile } = res.data.data;
+    if (!pendingApproval && accessToken) {
+      localStorage.setItem('ssms_access_token', accessToken);
+      localStorage.setItem('ssms_refresh_token', refreshToken);
+      localStorage.setItem('ssms_user', JSON.stringify(profile));
+      setUser(profile);
+    }
+    return {
+      pendingApproval: !!pendingApproval,
+      message: res.data.message || 'Registration successful',
+      user: profile,
+    };
   };
 
   const logout = async () => {

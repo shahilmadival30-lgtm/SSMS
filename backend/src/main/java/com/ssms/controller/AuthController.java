@@ -121,9 +121,15 @@ public class AuthController {
         if (userRepository.existsByUsernameIgnoreCase(req.username())) {
             throw AppException.conflict("This username is already taken");
         }
-        // Public registration may only assign non-privileged roles (STUDENT or PARENT)
-        String roleCode = (req.requestedRole() != null && req.requestedRole().equalsIgnoreCase("PARENT"))
-                ? "PARENT" : "STUDENT";
+        // Public registration allows STUDENT (instant), TEACHER (pending approval), and HOD (pending approval).
+        // ADMIN accounts can never be self-registered publicly.
+        String requested = req.requestedRole() == null ? "STUDENT" : req.requestedRole().trim().toUpperCase();
+        String roleCode = switch (requested) {
+            case "STUDENT", "TEACHER", "HOD" -> requested;
+            default -> throw AppException.badRequest("Public registration is available for Student, Teacher, and HOD accounts only.");
+        };
+        boolean needsApproval = "TEACHER".equals(roleCode) || "HOD".equals(roleCode);
+
         Role role = roleRepository.findByName(roleCode)
                 .orElseThrow(() -> AppException.badRequest("Role configuration missing"));
 
@@ -144,19 +150,23 @@ public class AuthController {
         user.setEmail(req.email().trim().toLowerCase());
         user.setPasswordHash(passwordEncoder.encode(req.password()));
         user.setPhone(req.phone());
-        user.setStatus("ACTIVE");
+        user.setStatus(needsApproval ? "PENDING" : "ACTIVE");
         user.setRoles(Set.of(role));
         User saved = userRepository.save(user);
 
-        if ("PARENT".equals(roleCode) && inst != null) {
-            Parent p = new Parent();
-            p.setInstitution(inst);
-            p.setUser(saved);
-            parentRepository.save(p);
-        }
-
         auditService.logWithActor(inst != null ? inst.getId() : null, saved.getId(), saved.getUsername(),
-                "REGISTER", "USER", String.valueOf(saved.getId()), "Self-registered with role " + roleCode);
+                "REGISTER", "USER", String.valueOf(saved.getId()),
+                "Self-registered with role " + roleCode + (needsApproval ? " (pending approval)" : ""));
+
+        if (needsApproval) {
+            return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(
+                    roleCode + " account submitted. An Admin must approve it before you can sign in.",
+                    Map.of(
+                            "pendingApproval", true,
+                            "user", toUserProfile(saved)
+                    )
+            ));
+        }
 
         CustomUserDetails details = new CustomUserDetails(saved);
         String accessToken = jwtService.generateAccessToken(details);
@@ -168,6 +178,7 @@ public class AuthController {
         refreshTokenRepository.save(rt);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok("Registration successful", Map.of(
+                "pendingApproval", false,
                 "accessToken", accessToken,
                 "refreshToken", rawRefresh,
                 "tokenType", "Bearer",

@@ -7,13 +7,10 @@ import { useToast } from '../../context/ToastContext';
 import api, { extractErrorMessage } from '../../api/client';
 
 const DEMO_ACCOUNTS = [
-  { role: 'Super Admin', email: 'superadmin@ssms.edu', pass: 'SuperAdmin@123' },
   { role: 'Admin', email: 'admin@sait.edu', pass: 'Admin@123' },
-  { role: 'Principal', email: 'principal@sait.edu', pass: 'Principal@123' },
   { role: 'HOD (CSE)', email: 'hod.cse@sait.edu', pass: 'Hod@12345' },
   { role: 'Teacher', email: 'teacher@sait.edu', pass: 'Teacher@123' },
   { role: 'Student', email: 'student@sait.edu', pass: 'Student@123' },
-  { role: 'Parent', email: 'parent@sait.edu', pass: 'Parent@123' },
 ];
 
 export const LoginPage: React.FC = () => {
@@ -67,7 +64,7 @@ export const LoginPage: React.FC = () => {
             <Button type="submit" loading={loading} className="w-full" size="lg" icon={<ArrowRight className="w-4 h-4" />}>Sign In</Button>
           </form>
           <p className="mt-6 text-center text-xs text-slate-500">
-            New student or parent? <Link to="/register" className="font-semibold text-navy-800 dark:text-tealaccent-100 hover:underline">Create an account</Link>
+            New student, teacher, or HOD? <Link to="/register" className="font-semibold text-navy-800 dark:text-tealaccent-100 hover:underline">Create an account</Link>
           </p>
         </div>
 
@@ -106,6 +103,7 @@ export const RegisterPage: React.FC = () => {
   const [institutions, setInstitutions] = useState<Array<{ id: number; name: string }>>([]);
   const [form, setForm] = useState({ firstName: '', lastName: '', username: '', email: '', phone: '', password: '', requestedRole: 'STUDENT', institutionId: '' });
   const [loading, setLoading] = useState(false);
+  const [pendingMsg, setPendingMsg] = useState('');
 
   useEffect(() => {
     api.get('/public/institutions').then((r) => setInstitutions(r.data.data || [])).catch(() => {});
@@ -115,9 +113,14 @@ export const RegisterPage: React.FC = () => {
     e.preventDefault();
     setLoading(true);
     try {
-      await register({ ...form, institutionId: form.institutionId ? Number(form.institutionId) : undefined });
-      toast.success('Account created successfully.');
-      navigate('/app');
+      const result = await register({ ...form, institutionId: form.institutionId ? Number(form.institutionId) : undefined });
+      if (result.pendingApproval) {
+        setPendingMsg(result.message);
+        toast.info('Registration submitted for Admin approval.');
+      } else {
+        toast.success('Account created successfully.');
+        navigate('/app');
+      }
     } catch (err) {
       toast.error(extractErrorMessage(err));
     } finally {
@@ -125,12 +128,25 @@ export const RegisterPage: React.FC = () => {
     }
   };
 
+  if (pendingMsg) {
+    return (
+      <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center p-4 sm:p-8">
+        <Card className="w-full max-w-md p-8 text-center">
+          <BrandLogo />
+          <h1 className="mt-5 text-xl font-bold tracking-tight">Pending Admin Approval</h1>
+          <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{pendingMsg}</p>
+          <Link to="/login" className="block mt-6"><Button className="w-full">Back to Sign In</Button></Link>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center p-4 sm:p-8">
       <Card className="w-full max-w-lg p-7 sm:p-9">
         <BrandLogo />
         <h1 className="mt-5 text-2xl font-bold tracking-tight">Create your account</h1>
-        <p className="mt-1 text-sm text-slate-500 mb-6">Self-registration is available for Student and Parent accounts. Staff accounts are provisioned by administrators.</p>
+        <p className="mt-1 text-sm text-slate-500 mb-6">Students get instant access. Teacher and HOD accounts require Admin approval. Admin accounts cannot be self-registered.</p>
         <form onSubmit={submit} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div><label className="ssms-label">First Name *</label><input className="ssms-input" required value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} /></div>
@@ -140,8 +156,9 @@ export const RegisterPage: React.FC = () => {
             <div><label className="ssms-label">Username *</label><input className="ssms-input" required value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} /></div>
             <div><label className="ssms-label">Account Role *</label>
               <select className="ssms-input" value={form.requestedRole} onChange={(e) => setForm({ ...form, requestedRole: e.target.value })}>
-                <option value="STUDENT">Student</option>
-                <option value="PARENT">Parent / Guardian</option>
+                <option value="STUDENT">Student (Instant access)</option>
+                <option value="TEACHER">Teacher (Admin approval)</option>
+                <option value="HOD">HOD (Admin approval)</option>
               </select>
             </div>
           </div>

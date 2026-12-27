@@ -16,12 +16,10 @@ const capabilities = [
 ];
 
 const roles = [
-  { role: 'Super Admin', desc: 'Multi-institution governance, admin provisioning, RBAC permissions, and audit trails.' },
-  { role: 'College Admin', desc: 'Admissions, faculty records, departments, courses, fees, timetables, and reporting.' },
-  { role: 'Principal', desc: 'Executive visibility into institutional performance, pass rates, and attendance.' },
-  { role: 'Head of Department', desc: 'Department students, faculty workloads, subjects, and timetable scheduling.' },
-  { role: 'Teacher / Faculty', desc: 'Daily attendance, marks entry, assignment evaluation, and study materials.' },
-  { role: 'Student & Parent', desc: 'Authorized personal and linked-child access to results, attendance, fees, and notices.' },
+  { role: 'Admin', desc: 'Admissions, faculty records, departments, courses, fees, exams, timetables, user approvals, and reporting.' },
+  { role: 'Head of Department (HOD)', desc: 'Department students, faculty workloads, subjects, attendance oversight, and timetable scheduling.' },
+  { role: 'Teacher / Faculty', desc: 'Daily attendance marking, marks entry, assignment evaluation, and study materials.' },
+  { role: 'Student', desc: 'Personal dashboard with attendance, exam results, PDF marksheets, assignments, timetable, and fees.' },
 ];
 
 export const HomePage: React.FC = () => (
@@ -48,7 +46,7 @@ export const HomePage: React.FC = () => (
             </Link>
           </div>
           <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-xs text-slate-500 dark:text-slate-400">
-            <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-tealaccent-600" /> 7 Role-Based Portals</span>
+            <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-tealaccent-600" /> 4 Role-Based Portals</span>
             <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-tealaccent-600" /> PostgreSQL + Flyway</span>
             <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-tealaccent-600" /> JWT & BCrypt Security</span>
           </div>
@@ -77,7 +75,7 @@ export const HomePage: React.FC = () => (
             </div>
             <div className="rounded-xl bg-navy-900 text-white p-4 text-xs leading-relaxed">
               <p className="font-semibold text-tealaccent-100">Verified Demo Sandbox Included</p>
-              <p className="mt-1 text-slate-300">Explore pre-seeded workflows for Super Admin, Admin, Principal, HOD, Teacher, Student, and Parent right from the sign-in screen.</p>
+              <p className="mt-1 text-slate-300">Explore pre-seeded workflows for Admin, HOD, Teacher, and Student right from the sign-in screen.</p>
             </div>
           </div>
         </div>
@@ -110,7 +108,7 @@ export const HomePage: React.FC = () => (
           <h2 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Purpose-Built for Every Stakeholder</h2>
           <p className="mt-3 text-slate-600 dark:text-slate-400">Backend-enforced authorization ensures each user sees strictly what they are permitted to manage or view.</p>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {roles.map((r) => (
             <div key={r.role} className="p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-slate-900">
               <h3 className="text-sm font-bold text-navy-800 dark:text-tealaccent-100">{r.role}</h3>

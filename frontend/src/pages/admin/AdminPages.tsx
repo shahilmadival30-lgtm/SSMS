@@ -116,7 +116,15 @@ export const UsersAndRolesPage: React.FC = () => {
                   <td className="p-3">{(u.roles || []).map((r: string) => <Badge key={r} variant="info">{r}</Badge>)}</td>
                   <td className="p-3 text-xs">{u.institutionName}</td>
                   <td className="p-3"><Badge variant={statusBadgeVariant(u.status)}>{u.status}</Badge></td>
-                  <td className="p-3 text-right"><Button size="sm" variant="outline" onClick={() => toggleStatus(u)}>{u.status === 'ACTIVE' ? 'Suspend' : 'Activate'}</Button></td>
+                  <td className="p-3 text-right">
+                    <Button
+                      size="sm"
+                      variant={u.status === 'PENDING' ? 'teal' : 'outline'}
+                      onClick={() => toggleStatus(u)}
+                    >
+                      {u.status === 'PENDING' ? 'Approve' : u.status === 'ACTIVE' ? 'Suspend' : 'Activate'}
+                    </Button>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -159,8 +167,10 @@ export const UsersAndRolesPage: React.FC = () => {
             <div><label className="ssms-label">Username *</label><input className="ssms-input" required value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} /></div>
             <div><label className="ssms-label">Role *</label>
               <select className="ssms-input" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
+                <option value="STUDENT">Student</option>
+                <option value="TEACHER">Teacher</option>
+                <option value="HOD">HOD</option>
                 {hasRole('SUPER_ADMIN') && <option value="ADMIN">Admin</option>}
-                <option value="PRINCIPAL">Principal</option><option value="HOD">HOD</option><option value="TEACHER">Teacher</option><option value="STUDENT">Student</option><option value="PARENT">Parent</option>
               </select>
             </div>
           </div>

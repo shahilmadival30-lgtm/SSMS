@@ -51,7 +51,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({DisabledException.class, LockedException.class})
     public ResponseEntity<ApiResponse<Void>> handleAccountState(RuntimeException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                .body(ApiResponse.error("Your account is inactive or suspended. Contact your administrator."));
+                .body(ApiResponse.error("Your account is pending admin approval or suspended. Contact your administrator."));
     }
 
     @ExceptionHandler(AccessDeniedException.class)
