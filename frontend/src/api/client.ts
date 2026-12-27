@@ -88,6 +88,9 @@ export function extractErrorMessage(err: unknown, fallback = 'Something went wro
       if (typeof first === 'string') return `${data.message || 'Validation error'}: ${first}`;
     }
     if (data?.message) return data.message;
+    if (status === 405) {
+      return 'Backend API is not configured for this site (HTTP 405). Set VITE_API_BASE_URL in Vercel Environment Variables to your deployed Spring Boot backend URL (ending in /api/v1) and redeploy.';
+    }
     if (status === 401) return 'Invalid email/username or password.';
     if (status === 403) return 'Access denied. You do not have permission for this action.';
     if (status && status >= 500) return 'Server error occurred. Check the backend terminal for details.';
