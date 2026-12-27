@@ -1,7 +1,7 @@
 # UI/UX Design Guidelines
 
 ## Brand Identity
-- **Name:** Smart Student Management System (`SSMS` — *Smart Campus Suite*)
+- **Name:** EduTrack (*Student Management System*)
 - **Mark:** Geometric institutional mortarboard SVG mark in deep navy (`#1E3A5F`) with restrained teal (`#5EEAD4` / `#0F766E`) accent.
 
 ## Color System

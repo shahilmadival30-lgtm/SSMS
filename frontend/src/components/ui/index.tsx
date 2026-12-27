@@ -16,7 +16,7 @@ export const BrandLogo: React.FC<{ size?: number; compact?: boolean; light?: boo
           EduTrack
         </div>
         <div className={`text-[10px] font-medium tracking-wide uppercase ${light ? 'text-slate-300' : 'text-slate-500 dark:text-slate-400'}`}>
-          Smart Campus Suite
+          Student Management System
         </div>
       </div>
     )}
