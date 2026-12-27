@@ -309,7 +309,7 @@ public class FeeController {
         );
         byte[] pdf = exportService.buildDocumentPdf(
                 p.getInstitution().getName(), "Official Fee Payment Receipt",
-                kv, null, null, "This is a computer-generated receipt from Smart Student Management System."
+                kv, null, null, "This is a computer-generated receipt from EduTrack."
         );
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=receipt-" + p.getReceiptNumber() + ".pdf")

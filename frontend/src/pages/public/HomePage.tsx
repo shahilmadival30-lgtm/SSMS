@@ -35,7 +35,7 @@ export const HomePage: React.FC = () => (
             Run every academic operation from one unified system.
           </h1>
           <p className="mt-6 text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
-            Smart Student Management System brings admissions, attendance, examinations, SGPA/CGPA results, conflict-free timetabling, fee ledgers, and campus communication together inside a single secure workspace.
+            EduTrack brings admissions, attendance, examinations, SGPA/CGPA results, conflict-free timetabling, fee ledgers, and campus communication together inside a single secure workspace.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link to="/login">

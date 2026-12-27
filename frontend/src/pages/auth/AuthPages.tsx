@@ -46,8 +46,8 @@ export const LoginPage: React.FC = () => {
         <div className="lg:col-span-6 ssms-card p-7 sm:p-9 flex flex-col justify-center">
           <div className="mb-6">
             <BrandLogo />
-            <h1 className="mt-6 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Sign in to your account</h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Use your institutional email or username to access the workspace.</p>
+            <h1 className="mt-6 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Sign in to EduTrack</h1>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Use your institutional email or username to access the EduTrack workspace.</p>
           </div>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>

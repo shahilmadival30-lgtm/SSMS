@@ -103,7 +103,7 @@ export const PublicLayout: React.FC = () => {
           <div className="md:col-span-2">
             <BrandLogo light />
             <p className="mt-4 text-sm text-slate-400 max-w-md leading-relaxed">
-              Smart Student Management System is a unified, role-based academic operations platform engineered for modern colleges, universities, and multi-campus institutions.
+              EduTrack is a unified, role-based academic operations platform engineered for modern colleges, universities, and multi-campus institutions.
             </p>
           </div>
           <div>
@@ -125,7 +125,7 @@ export const PublicLayout: React.FC = () => {
           </div>
         </div>
         <div className="border-t border-navy-900/80 py-5 text-center text-xs text-slate-500">
-          © {new Date().getFullYear()} Smart Student Management System. Built with React, Spring Boot & PostgreSQL.
+          © {new Date().getFullYear()} EduTrack. Built with React, Spring Boot & PostgreSQL.
         </div>
       </footer>
     </div>

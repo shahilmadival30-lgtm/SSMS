@@ -7,10 +7,10 @@ import { useToast } from '../../context/ToastContext';
 export const AboutPage: React.FC = () => (
   <div className="max-w-5xl mx-auto px-4 sm:px-6 py-16 space-y-12">
     <div>
-      <p className="text-xs font-semibold uppercase tracking-widest text-tealaccent-700 dark:text-tealaccent-100">About SSMS</p>
+      <p className="text-xs font-semibold uppercase tracking-widest text-tealaccent-700 dark:text-tealaccent-100">About EduTrack</p>
       <h1 className="mt-2 text-3xl sm:text-4xl font-bold tracking-tight">Engineered for academic integrity and operational clarity.</h1>
       <p className="mt-4 text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-        The Smart Student Management System replaces fragmented legacy tools with a unified, strongly typed, relational platform. Every workflow—from student admission and daily roll-call to SGPA/CGPA transcript publishing and fee receipt auditing—is backed by transactional PostgreSQL integrity and strict role-based security.
+        EduTrack replaces fragmented legacy tools with a unified, strongly typed, relational platform. Every workflow—from student admission and daily roll-call to SGPA/CGPA transcript publishing and fee receipt auditing—is backed by transactional PostgreSQL integrity and strict role-based security.
       </p>
     </div>
     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -117,7 +117,7 @@ export const ContactPage: React.FC = () => {
           <p className="mt-3 text-sm text-slate-600 dark:text-slate-400">Questions about institution onboarding, deployment, or module configuration? Send us a message directly.</p>
         </div>
         <div className="space-y-4 text-sm text-slate-600 dark:text-slate-300">
-          <div className="flex items-center gap-3"><Mail className="w-4 h-4 text-tealaccent-600" /> support@ssms-platform.example</div>
+          <div className="flex items-center gap-3"><Mail className="w-4 h-4 text-tealaccent-600" /> support@edutrack-platform.example</div>
           <div className="flex items-center gap-3"><Phone className="w-4 h-4 text-tealaccent-600" /> +91 80 0000 0000</div>
           <div className="flex items-center gap-3"><MapPin className="w-4 h-4 text-tealaccent-600" /> Bengaluru, Karnataka, India</div>
         </div>

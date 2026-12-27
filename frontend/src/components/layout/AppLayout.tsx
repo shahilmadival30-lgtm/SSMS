@@ -174,7 +174,7 @@ export const AppLayout: React.FC = () => {
               <Menu className="w-5 h-5" />
             </button>
             <div className="hidden sm:flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 truncate">
-              <Link to="/app" className="hover:text-slate-900 dark:hover:text-white font-medium">Workspace</Link>
+              <Link to="/app" className="hover:text-slate-900 dark:hover:text-white font-medium">EduTrack</Link>
               {crumbs.map((c, idx) => (
                 <React.Fragment key={idx}>
                   <CrumbSep className="w-3.5 h-3.5 shrink-0" />

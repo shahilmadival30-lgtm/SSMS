@@ -70,6 +70,6 @@ public class PublicController {
 
     @GetMapping("/health")
     public ApiResponse<Map<String, String>> health() {
-        return ApiResponse.ok(Map.of("status", "UP", "service", "Smart Student Management System API"));
+        return ApiResponse.ok(Map.of("status", "UP", "service", "EduTrack API"));
     }
 }

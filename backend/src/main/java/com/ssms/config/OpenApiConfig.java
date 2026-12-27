@@ -15,10 +15,10 @@ public class OpenApiConfig {
     public OpenAPI ssmsOpenApi() {
         return new OpenAPI()
                 .info(new Info()
-                        .title("Smart Student Management System API")
+                        .title("EduTrack API")
                         .version("1.0.0")
                         .description("Enterprise REST API for multi-institution college & student management.")
-                        .contact(new Contact().name("SSMS Engineering")))
+                        .contact(new Contact().name("EduTrack Engineering")))
                 .addSecurityItem(new SecurityRequirement().addList("bearerAuth"))
                 .components(new Components()
                         .addSecuritySchemes("bearerAuth", new SecurityScheme()

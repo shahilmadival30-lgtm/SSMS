@@ -44,7 +44,7 @@ export const DashboardPage: React.FC = () => {
       <div>
         <PageHeader
           title="Platform Governance Dashboard"
-          description="Live multi-institution metrics, user directory totals, and system audit activity."
+          description="Live multi-institution metrics, user directory totals, and system audit activity on EduTrack."
           actions={<Link to="/app/admin/institutions" className="text-xs font-semibold text-navy-800 dark:text-tealaccent-100 hover:underline flex items-center gap-1">Manage institutions <ArrowRight className="w-3.5 h-3.5" /></Link>}
         />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
@@ -229,7 +229,7 @@ export const DashboardPage: React.FC = () => {
     <div>
       <PageHeader
         title={`${role === 'ADMIN' ? 'Administrator' : role === 'PRINCIPAL' ? 'Principal' : role === 'HOD' ? 'Department Head' : 'Faculty'} Dashboard`}
-        description={`${user?.institutionName || 'Institution Workspace'} · Real-time metrics backed by PostgreSQL.`}
+        description={`${user?.institutionName || 'EduTrack Workspace'} · Real-time metrics backed by PostgreSQL.`}
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">

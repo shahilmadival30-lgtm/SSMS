@@ -125,7 +125,7 @@ public class DemoDataSeeder implements ApplicationRunner {
             enrichExistingRecords();
             return;
         }
-        log.info("Seeding initial Smart Student Management System institutional dataset...");
+        log.info("Seeding initial EduTrack institutional dataset...");
 
         // 1. Institution
         Institution inst = new Institution();

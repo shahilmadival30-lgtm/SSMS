@@ -336,7 +336,7 @@ public class ExamController {
 
         byte[] pdf = exportService.buildDocumentPdf(
                 r.getInstitution().getName(), "Official Statement of Marks",
-                kv, th, rows, "System-generated marksheet from Smart Student Management System."
+                kv, th, rows, "System-generated marksheet from EduTrack."
         );
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=marksheet-" + r.getStudent().getStudentCode() + ".pdf")

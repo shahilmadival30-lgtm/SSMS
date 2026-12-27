@@ -13,7 +13,7 @@ export const BrandLogo: React.FC<{ size?: number; compact?: boolean; light?: boo
     {!compact && (
       <div className="leading-tight">
         <div className={`font-bold tracking-tight text-sm ${light ? 'text-white' : 'text-slate-900 dark:text-white'}`}>
-          SSMS
+          EduTrack
         </div>
         <div className={`text-[10px] font-medium tracking-wide uppercase ${light ? 'text-slate-300' : 'text-slate-500 dark:text-slate-400'}`}>
           Smart Campus Suite
