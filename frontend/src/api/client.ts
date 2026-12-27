@@ -78,7 +78,10 @@ export function extractErrorMessage(err: unknown, fallback = 'Something went wro
     const status = err.response?.status;
     const data = err.response?.data as any;
     if (!err.response || status === 502 || status === 503 || status === 504) {
-      return 'Cannot reach the backend server (port 8080). Make sure Spring Boot is running and connected to your database.';
+      const isRemote = /^https?:\/\//i.test(API_BASE_URL) && !/localhost|127\.0\.0\.1/i.test(API_BASE_URL);
+      return isRemote
+        ? 'Cannot reach the backend server right now. If using a free host (like Render), it may be waking up — please wait 30–60 seconds and try again.'
+        : 'Cannot reach the backend server (port 8080). Make sure Spring Boot is running and connected to your database.';
     }
     if (data?.data && typeof data.data === 'object' && !Array.isArray(data.data)) {
       const first = Object.values(data.data)[0];
