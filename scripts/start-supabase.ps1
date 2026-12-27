@@ -30,6 +30,11 @@ if (-not $env:DATABASE_URL -or $env:DATABASE_URL -like "*REPLACE_WITH*" -or $env
     exit 1
 }
 
+if ($env:DATABASE_URL -like "*db.*.supabase.co*") {
+    Write-Host "WARNING: Direct Supabase host (db.*.supabase.co) is IPv6-only on free plans and often fails with UnknownHostException on Windows." -ForegroundColor Yellow
+    Write-Host "         If it fails, use Supabase's Session Pooler host (*.pooler.supabase.com:5432) and POSTGRES_USER=postgres.<project-ref>." -ForegroundColor Yellow
+}
+
 $env:SPRING_PROFILES_ACTIVE = "supabase"
 
 # Check required tools

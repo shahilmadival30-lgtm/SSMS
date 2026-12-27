@@ -159,9 +159,8 @@ export const UsersAndRolesPage: React.FC = () => {
             <div><label className="ssms-label">Username *</label><input className="ssms-input" required value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} /></div>
             <div><label className="ssms-label">Role *</label>
               <select className="ssms-input" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
-                <option value="STUDENT">Student</option>
-                <option value="TEACHER">Teacher</option>
                 {hasRole('SUPER_ADMIN') && <option value="ADMIN">Admin</option>}
+                <option value="PRINCIPAL">Principal</option><option value="HOD">HOD</option><option value="TEACHER">Teacher</option><option value="STUDENT">Student</option><option value="PARENT">Parent</option>
               </select>
             </div>
           </div>

@@ -1,127 +1,136 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowRight, ShieldCheck, GraduationCap, UserSquare2, CalendarCheck2,
-  ClipboardList, CalendarRange, Wallet, BookOpen, FileBarChart2, CheckCircle2
+  ArrowRight, ShieldCheck, GraduationCap, CalendarCheck2, ClipboardList,
+  CalendarRange, Wallet, BookOpen, MessageSquare, FileBarChart2, Building2, CheckCircle2
 } from 'lucide-react';
 import { Button, Card } from '../../components/ui';
 
 const capabilities = [
-  { icon: <GraduationCap className="w-5 h-5" />, title: 'Student Management', desc: 'Admissions, auto-generated IDs, profiles, department allocation, and Excel export/import.' },
-  { icon: <CalendarCheck2 className="w-5 h-5" />, title: 'Attendance Tracking', desc: 'Daily subject-wise marking, duplicate prevention, percentage calculation, and low-attendance alerts.' },
-  { icon: <ClipboardList className="w-5 h-5" />, title: 'Exams & Results', desc: 'Marks validation, automatic grades, SGPA/CGPA computation, and downloadable PDF marksheets.' },
-  { icon: <CalendarRange className="w-5 h-5" />, title: 'Timetable Scheduler', desc: 'Clean weekly schedules with automatic teacher, room, and section conflict detection.' },
-  { icon: <Wallet className="w-5 h-5" />, title: 'Fees & Receipts', desc: 'Fee structures, scholarships, payment tracking, pending balances, and official PDF receipts.' },
-  { icon: <BookOpen className="w-5 h-5" />, title: 'Assignments & Notes', desc: 'Create assignments, collect submissions, grade with feedback, and share study materials.' },
+  { icon: <GraduationCap className="w-5 h-5" />, title: 'Student Lifecycle', desc: 'Digital admissions, auto ID generation, documents, bulk Excel import/export, and guardian linking.' },
+  { icon: <CalendarCheck2 className="w-5 h-5" />, title: 'Attendance Engine', desc: 'Subject-wise and daily attendance with duplicate prevention, audit trails, and low-attendance alerts.' },
+  { icon: <ClipboardList className="w-5 h-5" />, title: 'Exams & SGPA/CGPA', desc: 'Configurable grading rules, marks validation, automatic GPA computation, and PDF marksheets.' },
+  { icon: <CalendarRange className="w-5 h-5" />, title: 'Conflict-Free Timetables', desc: 'Weekly section and faculty schedules with real-time room, teacher, and class overlap checks.' },
+  { icon: <Wallet className="w-5 h-5" />, title: 'Fees & Scholarships', desc: 'Course-wise fee plans, concession workflows, verified payment tracking, and official PDF receipts.' },
+  { icon: <BookOpen className="w-5 h-5" />, title: 'Assignments & Materials', desc: 'Coursework distribution, deadline tracking, student submissions, grading, and document repository.' },
 ];
 
-const portals = [
-  {
-    role: 'Admin Portal',
-    id: 'admin',
-    icon: <ShieldCheck className="w-5 h-5" />,
-    desc: 'Full control over students, teachers, departments, courses, fees, exams, timetables, users, and reports.',
-    points: ['Student & Teacher records', 'Fee plans & payment verification', 'PDF & Excel reports'],
-  },
-  {
-    role: 'Teacher Portal',
-    id: 'teacher',
-    icon: <UserSquare2 className="w-5 h-5" />,
-    desc: 'Everything faculty need daily — mark attendance, enter exam marks, share notes, and manage assignments.',
-    points: ['Daily class attendance', 'Marks entry & grading', 'Weekly teaching schedule'],
-  },
-  {
-    role: 'Student Portal',
-    id: 'student',
-    icon: <GraduationCap className="w-5 h-5" />,
-    desc: 'Clear personal dashboard showing attendance percentage, latest exam results, assignments, fees, and notices.',
-    points: ['Attendance & low-alert status', 'SGPA/CGPA & PDF marksheets', 'Submit assignments online'],
-  },
+const roles = [
+  { role: 'Super Admin', desc: 'Multi-institution governance, admin provisioning, RBAC permissions, and audit trails.' },
+  { role: 'College Admin', desc: 'Admissions, faculty records, departments, courses, fees, timetables, and reporting.' },
+  { role: 'Principal', desc: 'Executive visibility into institutional performance, pass rates, and attendance.' },
+  { role: 'Head of Department', desc: 'Department students, faculty workloads, subjects, and timetable scheduling.' },
+  { role: 'Teacher / Faculty', desc: 'Daily attendance, marks entry, assignment evaluation, and study materials.' },
+  { role: 'Student & Parent', desc: 'Authorized personal and linked-child access to results, attendance, fees, and notices.' },
 ];
 
 export const HomePage: React.FC = () => (
   <div>
     {/* Hero */}
-    <section className="bg-white dark:bg-slate-950 border-b border-slate-200/80 dark:border-slate-800">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-24 text-center">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-tealaccent-700 dark:text-tealaccent-100 mb-4">
-          Smart Student Management System
-        </p>
-        <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.12] max-w-3xl mx-auto">
-          Simple, modern management for Admins, Teachers &amp; Students.
-        </h1>
-        <p className="mt-5 text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl mx-auto">
-          Manage admissions, attendance, exams, timetables, fees, assignments, and announcements in one clean, secure college platform.
-        </p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <Link to="/login">
-            <Button size="lg" icon={<ArrowRight className="w-4 h-4" />}>Sign In</Button>
-          </Link>
-          <Link to="/register">
-            <Button size="lg" variant="outline">Student Registration</Button>
-          </Link>
+    <section className="relative bg-white dark:bg-slate-950 border-b border-slate-200/80 dark:border-slate-800">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-28 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        <div className="lg:col-span-7">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-tealaccent-700 dark:text-tealaccent-100 mb-4">
+            Enterprise Educational SaaS Platform
+          </p>
+          <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.1]">
+            Run every academic operation from one unified system.
+          </h1>
+          <p className="mt-6 text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
+            Smart Student Management System brings admissions, attendance, examinations, SGPA/CGPA results, conflict-free timetabling, fee ledgers, and campus communication together inside a single secure workspace.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link to="/login">
+              <Button size="lg" icon={<ArrowRight className="w-4 h-4" />}>Sign In to Portal</Button>
+            </Link>
+            <Link to="/modules">
+              <Button size="lg" variant="outline">Explore Modules</Button>
+            </Link>
+          </div>
+          <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-xs text-slate-500 dark:text-slate-400">
+            <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-tealaccent-600" /> 7 Role-Based Portals</span>
+            <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-tealaccent-600" /> PostgreSQL + Flyway</span>
+            <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-tealaccent-600" /> JWT & BCrypt Security</span>
+          </div>
         </div>
-        <div className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-xs text-slate-500 dark:text-slate-400">
-          <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-tealaccent-600" /> Admin, Teacher &amp; Student Portals</span>
-          <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-tealaccent-600" /> Light &amp; Dark Mode</span>
-          <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-tealaccent-600" /> PDF &amp; Excel Exports</span>
+
+        {/* Clean product architecture preview card */}
+        <div className="lg:col-span-5">
+          <div className="ssms-card p-6 bg-slate-50/70 dark:bg-slate-900 border-slate-200 dark:border-slate-800 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Platform Architecture</span>
+              <span className="text-[11px] font-semibold text-tealaccent-700 dark:text-tealaccent-100">Multi-Tenant Ready</span>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                { icon: <Building2 className="w-4 h-4" />, t: 'Multi-Campus', s: 'Scoped institutions' },
+                { icon: <ShieldCheck className="w-4 h-4" />, t: 'RBAC & Audit', s: '24 permissions' },
+                { icon: <FileBarChart2 className="w-4 h-4" />, t: 'PDF & Excel', s: 'Live exports' },
+                { icon: <MessageSquare className="w-4 h-4" />, t: 'Messaging', s: 'Alerts & notices' },
+              ].map((item) => (
+                <div key={item.t} className="rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3.5">
+                  <div className="text-navy-800 dark:text-tealaccent-100 mb-2">{item.icon}</div>
+                  <p className="text-sm font-semibold text-slate-900 dark:text-white">{item.t}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{item.s}</p>
+                </div>
+              ))}
+            </div>
+            <div className="rounded-xl bg-navy-900 text-white p-4 text-xs leading-relaxed">
+              <p className="font-semibold text-tealaccent-100">Verified Demo Sandbox Included</p>
+              <p className="mt-1 text-slate-300">Explore pre-seeded workflows for Super Admin, Admin, Principal, HOD, Teacher, Student, and Parent right from the sign-in screen.</p>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
-    {/* 3 Role Portals */}
-    <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-      <div className="text-center max-w-xl mx-auto mb-10">
-        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Three Focused Portals</h2>
-        <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">Each user sees only the tools and records meant for their role.</p>
+    {/* Core Capabilities */}
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+      <div className="max-w-2xl mb-12">
+        <h2 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Core Institutional Capabilities</h2>
+        <p className="mt-3 text-slate-600 dark:text-slate-400">Designed for real college administration without brittle spreadsheets or disconnected portals.</p>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {portals.map((p) => (
-          <Card key={p.id} className="flex flex-col justify-between hover:border-slate-300 dark:hover:border-slate-700 transition">
-            <div>
-              <div className="w-10 h-10 rounded-xl bg-navy-50 dark:bg-navy-900/60 text-navy-800 dark:text-tealaccent-100 flex items-center justify-center mb-4">
-                {p.icon}
-              </div>
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white">{p.role}</h3>
-              <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{p.desc}</p>
-              <ul className="mt-4 space-y-2 text-xs text-slate-600 dark:text-slate-300">
-                {p.points.map((pt) => (
-                  <li key={pt} className="flex items-center gap-2">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-tealaccent-600 shrink-0" /> {pt}
-                  </li>
-                ))}
-              </ul>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {capabilities.map((c) => (
+          <Card key={c.title} className="hover:border-slate-300 dark:hover:border-slate-700 transition">
+            <div className="w-10 h-10 rounded-xl bg-navy-50 dark:bg-navy-900/60 text-navy-800 dark:text-tealaccent-100 flex items-center justify-center mb-4">
+              {c.icon}
             </div>
-            <Link to={`/login?role=${p.id}`} className="mt-6">
-              <Button variant="outline" size="sm" className="w-full" icon={<ArrowRight className="w-3.5 h-3.5" />}>
-                Sign in to {p.role}
-              </Button>
-            </Link>
+            <h3 className="text-base font-semibold text-slate-900 dark:text-white">{c.title}</h3>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{c.desc}</p>
           </Card>
         ))}
       </div>
     </section>
 
-    {/* Core Features */}
-    <section className="bg-white dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
-          <div>
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Core Features</h2>
-            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">Everything required to run day-to-day college academics smoothly.</p>
-          </div>
-          <Link to="/modules" className="text-sm font-medium text-tealaccent-700 dark:text-tealaccent-100 hover:underline inline-flex items-center gap-1">
-            <FileBarChart2 className="w-4 h-4" /> View all modules
-          </Link>
+    {/* Role-based Access */}
+    <section className="bg-white dark:bg-slate-950 border-y border-slate-200 dark:border-slate-800">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+        <div className="max-w-2xl mb-12">
+          <h2 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Purpose-Built for Every Stakeholder</h2>
+          <p className="mt-3 text-slate-600 dark:text-slate-400">Backend-enforced authorization ensures each user sees strictly what they are permitted to manage or view.</p>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {capabilities.map((c) => (
-            <Card key={c.title} className="hover:border-slate-300 dark:hover:border-slate-700 transition">
-              <div className="text-navy-800 dark:text-tealaccent-100 mb-3">{c.icon}</div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">{c.title}</h3>
-              <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{c.desc}</p>
-            </Card>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {roles.map((r) => (
+            <div key={r.role} className="p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-slate-900">
+              <h3 className="text-sm font-bold text-navy-800 dark:text-tealaccent-100">{r.role}</h3>
+              <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">{r.desc}</p>
+            </div>
           ))}
+        </div>
+      </div>
+    </section>
+
+    {/* CTA */}
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+      <div className="rounded-2xl bg-navy-900 text-white p-8 sm:p-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div>
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Ready to streamline your campus?</h2>
+          <p className="mt-2 text-slate-300 max-w-xl">Launch the portal with your institutional account or contact our team for deployment guidance.</p>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <Link to="/register"><Button variant="teal" size="lg">Create Account</Button></Link>
+          <Link to="/contact"><Button variant="outline" size="lg" className="!text-white !border-slate-600 hover:!bg-navy-800">Contact Us</Button></Link>
         </div>
       </div>
     </section>

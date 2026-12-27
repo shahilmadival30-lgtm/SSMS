@@ -58,9 +58,13 @@ Open http://localhost:5173
 ## Seeded Local Demo Accounts
 | Role | Email | Password |
 |---|---|---|
-| **Admin** | `admin@sait.edu` | `Admin@123` |
-| **Teacher** | `teacher@sait.edu` | `Teacher@123` |
-| **Student** | `student@sait.edu` | `Student@123` |
+| Super Admin | `superadmin@ssms.edu` | `SuperAdmin@123` |
+| College Admin | `admin@sait.edu` | `Admin@123` |
+| Principal | `principal@sait.edu` | `Principal@123` |
+| HOD (CSE) | `hod.cse@sait.edu` | `Hod@12345` |
+| Teacher | `teacher@sait.edu` | `Teacher@123` |
+| Student | `student@sait.edu` | `Student@123` |
+| Parent | `parent@sait.edu` | `Parent@123` |
 
 ## Testing
 ```bash

@@ -19,26 +19,27 @@ interface NavItem {
   group: string;
 }
 
-const STAFF_ALL = ['SUPER_ADMIN', 'ADMIN', 'PRINCIPAL', 'HOD', 'TEACHER'];
-const ADMINS = ['SUPER_ADMIN', 'ADMIN'];
+const ALL_STAFF = ['SUPER_ADMIN', 'ADMIN', 'PRINCIPAL', 'HOD', 'TEACHER'];
 
 const NAV_ITEMS: NavItem[] = [
-  { to: '/app', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" />, roles: [...STAFF_ALL, 'STUDENT', 'PARENT'], group: 'Main' },
+  { to: '/app', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" />, roles: [...ALL_STAFF, 'STUDENT', 'PARENT'], group: 'Overview' },
 
-  { to: '/app/students', label: 'Students', icon: <GraduationCap className="w-4 h-4" />, roles: [...STAFF_ALL, 'PARENT'], group: 'Academics' },
-  { to: '/app/faculty', label: 'Teachers', icon: <UserSquare2 className="w-4 h-4" />, roles: [...STAFF_ALL], group: 'Academics' },
-  { to: '/app/departments', label: 'Departments', icon: <Building2 className="w-4 h-4" />, roles: [...STAFF_ALL], group: 'Academics' },
-  { to: '/app/attendance', label: 'Attendance', icon: <CalendarCheck2 className="w-4 h-4" />, roles: [...STAFF_ALL, 'STUDENT', 'PARENT'], group: 'Academics' },
-  { to: '/app/exams', label: 'Exams & Results', icon: <ClipboardList className="w-4 h-4" />, roles: [...STAFF_ALL, 'STUDENT', 'PARENT'], group: 'Academics' },
-  { to: '/app/timetable', label: 'Timetable', icon: <CalendarRange className="w-4 h-4" />, roles: [...STAFF_ALL, 'STUDENT', 'PARENT'], group: 'Academics' },
+  { to: '/app/admin/institutions', label: 'Institutions', icon: <Building className="w-4 h-4" />, roles: ['SUPER_ADMIN'], group: 'Governance' },
+  { to: '/app/admin/users', label: 'Users & Roles', icon: <ShieldCheck className="w-4 h-4" />, roles: ['SUPER_ADMIN', 'ADMIN'], group: 'Governance' },
 
-  { to: '/app/coursework', label: 'Assignments', icon: <BookOpen className="w-4 h-4" />, roles: [...STAFF_ALL, 'STUDENT'], group: 'Management' },
-  { to: '/app/fees', label: 'Fees & Receipts', icon: <Wallet className="w-4 h-4" />, roles: [...ADMINS, 'PRINCIPAL', 'STUDENT', 'PARENT'], group: 'Management' },
-  { to: '/app/communication', label: 'Notices & Messages', icon: <MessageSquare className="w-4 h-4" />, roles: [...STAFF_ALL, 'STUDENT', 'PARENT'], group: 'Management' },
-  { to: '/app/reports', label: 'Reports', icon: <FileBarChart2 className="w-4 h-4" />, roles: [...STAFF_ALL], group: 'Management' },
+  { to: '/app/students', label: 'Students', icon: <GraduationCap className="w-4 h-4" />, roles: [...ALL_STAFF, 'PARENT'], group: 'Academics' },
+  { to: '/app/faculty', label: 'Faculty', icon: <UserSquare2 className="w-4 h-4" />, roles: [...ALL_STAFF], group: 'Academics' },
+  { to: '/app/departments', label: 'Departments & Courses', icon: <Building2 className="w-4 h-4" />, roles: [...ALL_STAFF], group: 'Academics' },
+  { to: '/app/attendance', label: 'Attendance', icon: <CalendarCheck2 className="w-4 h-4" />, roles: [...ALL_STAFF, 'STUDENT', 'PARENT'], group: 'Academics' },
+  { to: '/app/exams', label: 'Exams & Results', icon: <ClipboardList className="w-4 h-4" />, roles: [...ALL_STAFF, 'STUDENT', 'PARENT'], group: 'Academics' },
+  { to: '/app/timetable', label: 'Timetable', icon: <CalendarRange className="w-4 h-4" />, roles: [...ALL_STAFF, 'STUDENT', 'PARENT'], group: 'Academics' },
 
-  { to: '/app/admin/users', label: 'Users & Access', icon: <ShieldCheck className="w-4 h-4" />, roles: ADMINS, group: 'Admin' },
-  { to: '/app/settings', label: 'Settings', icon: <Settings className="w-4 h-4" />, roles: [...STAFF_ALL, 'STUDENT', 'PARENT'], group: 'Account' },
+  { to: '/app/fees', label: 'Fees & Scholarships', icon: <Wallet className="w-4 h-4" />, roles: ['SUPER_ADMIN', 'ADMIN', 'PRINCIPAL', 'STUDENT', 'PARENT'], group: 'Operations' },
+  { to: '/app/coursework', label: 'Assignments & Materials', icon: <BookOpen className="w-4 h-4" />, roles: [...ALL_STAFF, 'STUDENT'], group: 'Operations' },
+  { to: '/app/communication', label: 'Communication', icon: <MessageSquare className="w-4 h-4" />, roles: [...ALL_STAFF, 'STUDENT', 'PARENT'], group: 'Operations' },
+  { to: '/app/reports', label: 'Reports & Analytics', icon: <FileBarChart2 className="w-4 h-4" />, roles: [...ALL_STAFF], group: 'Operations' },
+
+  { to: '/app/settings', label: 'Profile & Settings', icon: <Settings className="w-4 h-4" />, roles: [...ALL_STAFF, 'STUDENT', 'PARENT'], group: 'Account' },
 ];
 
 export const AppLayout: React.FC = () => {
@@ -184,7 +185,7 @@ export const AppLayout: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            {hasRole(...STAFF_ALL) && (
+            {hasRole(...ALL_STAFF) && (
               <form onSubmit={handleSearchSubmit} className="hidden md:block relative w-56">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input

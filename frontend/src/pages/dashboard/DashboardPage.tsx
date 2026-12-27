@@ -228,8 +228,8 @@ export const DashboardPage: React.FC = () => {
   return (
     <div>
       <PageHeader
-        title={`${role === 'ADMIN' ? 'Admin' : role === 'PRINCIPAL' ? 'Principal' : role === 'HOD' ? 'HOD' : 'Teacher'} Dashboard`}
-        description={`${user?.institutionName || 'Institution Workspace'} · Overview of your campus activity.`}
+        title={`${role === 'ADMIN' ? 'Administrator' : role === 'PRINCIPAL' ? 'Principal' : role === 'HOD' ? 'Department Head' : 'Faculty'} Dashboard`}
+        description={`${user?.institutionName || 'Institution Workspace'} · Real-time metrics backed by PostgreSQL.`}
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
