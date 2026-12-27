@@ -1,0 +1,36 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "Debug Spring Boot Backend",
+      "request": "launch",
+      "mainClass": "com.ssms.SsmsApplication",
+      "projectName": "ssms-backend",
+      "cwd": "${workspaceFolder}/backend",
+      "env": {
+        "SPRING_PROFILES_ACTIVE": "dev",
+        "DATABASE_URL": "jdbc:postgresql://localhost:5432/smart_student_management",
+        "POSTGRES_USER": "ssms_user",
+        "POSTGRES_PASSWORD": "ssms_local_dev_password"
+      },
+      "preLaunchTask": "1. Start PostgreSQL (Docker)"
+    },
+    {
+      "type": "chrome",
+      "name": "Open Frontend (http://localhost:5173)",
+      "request": "launch",
+      "url": "http://localhost:5173",
+      "webRoot": "${workspaceFolder}/frontend/src"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Full Stack (Backend Debug + Frontend)",
+      "configurations": [
+        "Debug Spring Boot Backend"
+      ],
+      "preLaunchTask": "4. Run React Frontend (Vite)"
+    }
+  ]
+}
