@@ -119,7 +119,7 @@ export const PublicLayout: React.FC = () => {
             <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Access</h3>
             <ul className="space-y-2 text-sm">
               <li><Link to="/login" className="hover:text-white transition">Portal Sign In</Link></li>
-              <li><Link to="/register" className="hover:text-white transition">Student / Parent Registration</Link></li>
+              <li><Link to="/register" className="hover:text-white transition">Student Registration</Link></li>
               <li><Link to="/forgot-password" className="hover:text-white transition">Reset Password</Link></li>
             </ul>
           </div>

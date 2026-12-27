@@ -75,12 +75,19 @@ api.interceptors.response.use(
 
 export function extractErrorMessage(err: unknown, fallback = 'Something went wrong. Please try again.'): string {
   if (axios.isAxiosError(err)) {
+    const status = err.response?.status;
     const data = err.response?.data as any;
+    if (!err.response || status === 502 || status === 503 || status === 504) {
+      return 'Cannot reach the backend server (port 8080). Make sure Spring Boot is running and connected to your database.';
+    }
     if (data?.data && typeof data.data === 'object' && !Array.isArray(data.data)) {
       const first = Object.values(data.data)[0];
       if (typeof first === 'string') return `${data.message || 'Validation error'}: ${first}`;
     }
     if (data?.message) return data.message;
+    if (status === 401) return 'Invalid email/username or password.';
+    if (status === 403) return 'Access denied. You do not have permission for this action.';
+    if (status && status >= 500) return 'Server error occurred. Check the backend terminal for details.';
   }
   return fallback;
 }
