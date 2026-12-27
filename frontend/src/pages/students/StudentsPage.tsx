@@ -241,12 +241,19 @@ export const StudentsPage: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl p-4">
               <div className="flex items-center gap-2"><Mail className="w-4 h-4 text-slate-400" /> {selected.email}</div>
               <div className="flex items-center gap-2"><Phone className="w-4 h-4 text-slate-400" /> {selected.phone || 'Not provided'}</div>
-              <div className="flex items-center gap-2"><MapPin className="w-4 h-4 text-slate-400" /> {[selected.city, selected.state].filter(Boolean).join(', ') || 'Not provided'}</div>
+              <div className="flex items-center gap-2 sm:col-span-2"><MapPin className="w-4 h-4 text-slate-400 shrink-0" /> {[selected.address, selected.city, selected.state, selected.postalCode].filter(Boolean).join(', ') || 'Not provided'}</div>
               <div><span className="text-slate-500">Admission No:</span> <strong className="font-mono text-xs">{selected.admissionNumber}</strong></div>
+              <div><span className="text-slate-500">Roll No:</span> <strong className="font-mono text-xs">{selected.rollNumber || '-'}</strong></div>
               <div><span className="text-slate-500">Semester:</span> <strong>{selected.semesterName || '-'}</strong></div>
               <div><span className="text-slate-500">Section:</span> <strong>{selected.sectionName || '-'}</strong></div>
-              <div><span className="text-slate-500">Guardian:</span> <strong>{selected.guardianName || '-'}</strong></div>
+              <div><span className="text-slate-500">Date of Birth:</span> <strong>{selected.dateOfBirth || '-'}</strong></div>
+              <div><span className="text-slate-500">Gender / Blood Group:</span> <strong>{[selected.gender, selected.bloodGroup].filter(Boolean).join(' · ') || '-'}</strong></div>
+              <div><span className="text-slate-500">Nationality / Category:</span> <strong>{[selected.nationality, selected.category].filter(Boolean).join(' · ') || '-'}</strong></div>
+              <div><span className="text-slate-500">Admission Date:</span> <strong>{selected.admissionDate || '-'}</strong></div>
+              <div className="sm:col-span-2"><span className="text-slate-500">Previous Education:</span> <strong>{selected.previousEducation || '-'}</strong></div>
+              <div><span className="text-slate-500">Guardian:</span> <strong>{selected.guardianName || '-'}{selected.guardianRelation ? ` (${selected.guardianRelation})` : ''}</strong></div>
               <div><span className="text-slate-500">Guardian Phone:</span> <strong>{selected.guardianPhone || '-'}</strong></div>
+              <div className="sm:col-span-2"><span className="text-slate-500">Guardian Email:</span> <strong>{selected.guardianEmail || '-'}</strong></div>
             </div>
           </div>
         )}

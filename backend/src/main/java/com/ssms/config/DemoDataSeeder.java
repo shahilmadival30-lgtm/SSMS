@@ -55,6 +55,8 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final StudyMaterialRepository matRepo;
     private final AnnouncementRepository annRepo;
     private final NotificationRepository notifRepo;
+    private final MessageRepository messageRepo;
+    private final FacultyAttendanceRepository facAttRepo;
     private final AcademicCalendarRepository calRepo;
     private final AuditLogRepository auditRepo;
     private final PasswordEncoder encoder;
@@ -73,7 +75,8 @@ public class DemoDataSeeder implements ApplicationRunner {
                           StudentFeeRepository studentFeeRepo, PaymentRepository paymentRepo,
                           AssignmentRepository assignRepo, SubmissionRepository submisRepo,
                           StudyMaterialRepository matRepo, AnnouncementRepository annRepo,
-                          NotificationRepository notifRepo, AcademicCalendarRepository calRepo,
+                          NotificationRepository notifRepo, MessageRepository messageRepo,
+                          FacultyAttendanceRepository facAttRepo, AcademicCalendarRepository calRepo,
                           AuditLogRepository auditRepo, PasswordEncoder encoder, GradingService gradingService) {
         this.institutionRepo = institutionRepo;
         this.roleRepo = roleRepo;
@@ -107,6 +110,8 @@ public class DemoDataSeeder implements ApplicationRunner {
         this.matRepo = matRepo;
         this.annRepo = annRepo;
         this.notifRepo = notifRepo;
+        this.messageRepo = messageRepo;
+        this.facAttRepo = facAttRepo;
         this.calRepo = calRepo;
         this.auditRepo = auditRepo;
         this.encoder = encoder;
@@ -117,6 +122,7 @@ public class DemoDataSeeder implements ApplicationRunner {
     @Transactional
     public void run(ApplicationArguments args) {
         if (institutionRepo.count() > 0) {
+            enrichExistingRecords();
             return;
         }
         log.info("Seeding initial Smart Student Management System institutional dataset...");
@@ -386,6 +392,432 @@ public class DemoDataSeeder implements ApplicationRunner {
         auditRepo.save(al);
 
         log.info("Demo dataset seeded successfully.");
+        enrichExistingRecords();
+    }
+
+    /**
+     * Idempotently enriches seeded accounts with person-specific profile details,
+     * faculty attendance, assignments/submissions, study materials, ECE fee & exam
+     * records, notifications, and messages. Safe to run on existing databases
+     * (including Supabase) without modifying or duplicating existing records.
+     */
+    private void enrichExistingRecords() {
+        Optional<Institution> instOpt = institutionRepo.findByDeletedFalseOrderByNameAsc().stream()
+                .filter(i -> "SAIT".equalsIgnoreCase(i.getCode()))
+                .findFirst()
+                .or(() -> institutionRepo.findByDeletedFalseOrderByNameAsc().stream().findFirst());
+        if (instOpt.isEmpty()) {
+            return;
+        }
+        Institution inst = instOpt.get();
+        int enriched = 0;
+
+        // 1. User contact numbers
+        enriched += setPhoneIfBlank("superadmin@ssms.edu", "+91 98450 00001");
+        enriched += setPhoneIfBlank("principal@sait.edu", "+91 98450 10000");
+        enriched += setPhoneIfBlank("admin@sait.edu", "+91 98450 10001");
+        enriched += setPhoneIfBlank("hod.cse@sait.edu", "+91 98450 10002");
+        enriched += setPhoneIfBlank("teacher@sait.edu", "+91 98450 10003");
+        enriched += setPhoneIfBlank("ananya.verma@sait.edu", "+91 98450 10004");
+        enriched += setPhoneIfBlank("student@sait.edu", "+91 98450 20001");
+        enriched += setPhoneIfBlank("diya.patel@sait.edu", "+91 98450 20002");
+        enriched += setPhoneIfBlank("kabir.singh@sait.edu", "+91 98450 20003");
+        enriched += setPhoneIfBlank("isha.reddy@sait.edu", "+91 98450 20004");
+        enriched += setPhoneIfBlank("parent@sait.edu", "+91 98450 11223");
+
+        User admin = userRepo.findByEmailIgnoreCaseAndDeletedFalse("admin@sait.edu").orElse(null);
+        User principal = userRepo.findByEmailIgnoreCaseAndDeletedFalse("principal@sait.edu").orElse(null);
+        User hodUser = userRepo.findByEmailIgnoreCaseAndDeletedFalse("hod.cse@sait.edu").orElse(null);
+        User teacherUser1 = userRepo.findByEmailIgnoreCaseAndDeletedFalse("teacher@sait.edu").orElse(null);
+        User teacherUser2 = userRepo.findByEmailIgnoreCaseAndDeletedFalse("ananya.verma@sait.edu").orElse(null);
+        User studentUser1 = userRepo.findByEmailIgnoreCaseAndDeletedFalse("student@sait.edu").orElse(null);
+        User studentUser2 = userRepo.findByEmailIgnoreCaseAndDeletedFalse("diya.patel@sait.edu").orElse(null);
+        User studentUser3 = userRepo.findByEmailIgnoreCaseAndDeletedFalse("kabir.singh@sait.edu").orElse(null);
+        User studentUser4 = userRepo.findByEmailIgnoreCaseAndDeletedFalse("isha.reddy@sait.edu").orElse(null);
+
+        // 2. Faculty personal details
+        Faculty fHod = enrichFaculty(hodUser, LocalDate.of(1979, 4, 12), "FEMALE", "B+",
+                "22 Indiranagar 100 Feet Road", "Bengaluru", "Karnataka", "+91 98450 77001");
+        Faculty f1 = enrichFaculty(teacherUser1, LocalDate.of(1986, 9, 24), "MALE", "O+",
+                "88 Koramangala 4th Block", "Bengaluru", "Karnataka", "+91 98450 77002");
+        Faculty f2 = enrichFaculty(teacherUser2, LocalDate.of(1991, 2, 17), "FEMALE", "A+",
+                "15 HSR Layout Sector 2", "Bengaluru", "Karnataka", "+91 98450 77003");
+        if (fHod != null) enriched++;
+        if (f1 != null) enriched++;
+        if (f2 != null) enriched++;
+
+        // 3. Faculty attendance (5 recent days if missing)
+        User attMarker = admin != null ? admin : principal;
+        if (fHod != null) enriched += seedFacultyAttendance(inst, fHod, attMarker, 2, "LEAVE", "Attended IEEE symposium");
+        if (f1 != null) enriched += seedFacultyAttendance(inst, f1, attMarker, -1, null, null);
+        if (f2 != null) enriched += seedFacultyAttendance(inst, f2, attMarker, 3, "LEAVE", "Personal leave approved");
+
+        // 4. Student personal, guardian & academic details
+        Student s1 = enrichStudent(studentUser1, "CS26001", LocalDate.of(2006, 3, 14), "MALE", "B+",
+                "Indian", "General", "suresh.sharma@example.com", "FATHER",
+                "42 Jayanagar 3rd Block", "Bengaluru", "Karnataka", "560011", "CBSE Class XII — 92.4%");
+        Student s2 = enrichStudent(studentUser2, "CS26002", LocalDate.of(2006, 7, 29), "FEMALE", "A+",
+                "Indian", "General", "kiran.patel@example.com", "FATHER",
+                "19 Navrangpura Residency", "Ahmedabad", "Gujarat", "380009", "CBSE Class XII — 95.8%");
+        Student s3 = enrichStudent(studentUser3, "CS26003", LocalDate.of(2005, 11, 8), "MALE", "O+",
+                "Indian", "OBC", "harpreet.singh@example.com", "FATHER",
+                "77 Sector 17 Plaza Enclave", "Chandigarh", "Punjab", "160017", "ISC Class XII — 84.6%");
+        Student s4 = enrichStudent(studentUser4, "EC26001", LocalDate.of(2006, 1, 21), "FEMALE", "AB+",
+                "Indian", "General", "venkat.reddy@example.com", "FATHER",
+                "108 Banjara Hills Road 12", "Hyderabad", "Telangana", "500034", "TSBIE Intermediate — 93.2%");
+
+        // 5. Look up core subjects & sections for assignments/materials/ECE data
+        Map<String, Subject> subjectsByCode = new HashMap<>();
+        subRepo.findByInstitutionIdAndDeletedFalseOrderByCodeAsc(inst.getId())
+                .forEach(sub -> subjectsByCode.put(sub.getCode(), sub));
+        Subject dsa = subjectsByCode.get("CS301");
+        Subject dbms = subjectsByCode.get("CS302");
+        Subject os = subjectsByCode.get("CS303");
+        Subject dsaLab = subjectsByCode.get("CS304L");
+        Subject signals = subjectsByCode.get("EC301");
+        Section csSecA = s1 != null ? s1.getSection() : null;
+        Section eceSecA = s4 != null ? s4.getSection() : null;
+
+        // 6. Extra Assignments & Submissions (idempotent by title)
+        List<Assignment> existingAssigns = assignRepo.findByInstitutionIdOrderByDueDateDesc(inst.getId());
+        Assignment avlAssign = existingAssigns.stream()
+                .filter(a -> a.getTitle().startsWith("Balanced Binary Trees"))
+                .findFirst().orElse(null);
+        if (avlAssign != null) {
+            enriched += ensureSubmission(avlAssign, s2, "Implemented self-balancing AVL tree with full rotation unit tests and chart analysis.",
+                    "GRADED", new BigDecimal("19.50"), "Excellent benchmarking and clean documentation.", teacherUser1);
+            enriched += ensureSubmission(avlAssign, s3, "Uploaded AVL insertion logic and rotation diagram; deletion tests in progress.",
+                    "SUBMITTED", null, null, null);
+        }
+
+        Assignment dbmsAssign = ensureAssignment(existingAssigns, inst, dbms, csSecA, fHod,
+                "ER Diagram & Normalized Schema Design",
+                "Design an ER diagram for a hospital or library system and normalize relations through BCNF.",
+                Instant.now().plusSeconds(5 * 86400L), new BigDecimal("25.00"));
+        if (dbmsAssign != null) {
+            enriched += ensureSubmission(dbmsAssign, s1, "Submitted ER diagram with functional dependencies and 3NF/BCNF decomposition steps.",
+                    "GRADED", new BigDecimal("23.00"), "Strong schema normalization and clear cardinality labels.", hodUser);
+            enriched += ensureSubmission(dbmsAssign, s2, "Completed full university library ER schema with lossless join verification.",
+                    "SUBMITTED", null, null, null);
+        }
+
+        Assignment osAssign = ensureAssignment(existingAssigns, inst, os, csSecA, f1,
+                "CPU Scheduling Algorithm Simulation",
+                "Simulate FCFS, SJF, and Round Robin scheduling and compare turnaround & waiting times.",
+                Instant.now().plusSeconds(9 * 86400L), new BigDecimal("20.00"));
+        if (osAssign != null) {
+            enriched += ensureSubmission(osAssign, s3, "Submitted Python simulation comparing Gantt charts for quantum = 2, 4, and 6 ms.",
+                    "SUBMITTED", null, null, null);
+        }
+
+        Assignment eceAssign = ensureAssignment(existingAssigns, inst, signals, eceSecA, f2,
+                "Fourier Transform Signal Filtering Lab",
+                "Apply FFT low-pass and band-pass filters on sample audio waveforms and summarize SNR improvement.",
+                Instant.now().plusSeconds(6 * 86400L), new BigDecimal("20.00"));
+        if (eceAssign != null) {
+            enriched += ensureSubmission(eceAssign, s4, "Completed MATLAB/Python FFT filtering notebook with before/after spectrum plots.",
+                    "GRADED", new BigDecimal("19.00"), "Very clear spectral plots and accurate filter cutoff tuning.", teacherUser2);
+        }
+
+        // 7. Extra Study Materials (idempotent by title)
+        List<StudyMaterial> existingMats = matRepo.findByInstitutionIdOrderByCreatedAtDesc(inst.getId());
+        enriched += ensureMaterial(existingMats, inst, dsa, teacherUser1,
+                "Graph Algorithms & Shortest Path Notes",
+                "Lecture notes covering BFS, DFS, Dijkstra, Bellman-Ford, and minimum spanning trees.",
+                "PDF", "dsa-graph-algorithms.pdf", 312400L);
+        enriched += ensureMaterial(existingMats, inst, os, teacherUser1,
+                "Process Synchronization & Deadlocks Slides",
+                "Slide deck on mutexes, semaphores, classic concurrency problems, and Banker's algorithm.",
+                "SLIDES", "os-synchronization-slides.pdf", 528900L);
+        enriched += ensureMaterial(existingMats, inst, dsaLab, teacherUser1,
+                "Algorithms Lab Manual — Fall 2026",
+                "Weekly lab problem statements, input formats, and evaluation rubric for CS304L.",
+                "DOCUMENT", "cs304l-lab-manual.pdf", 198400L);
+        enriched += ensureMaterial(existingMats, inst, signals, teacherUser2,
+                "Laplace & Z-Transform Practice Workbook",
+                "Worked examples and practice sets for continuous and discrete-time transforms.",
+                "PDF", "ece-transforms-workbook.pdf", 418200L);
+
+        // 8. ECE Student fee ledger & exam result (if missing)
+        if (s4 != null && studentFeeRepo.findByStudentIdOrderByDueDateAsc(s4.getId()).isEmpty()) {
+            AcademicYear ay = yearRepo.findFirstByInstitutionIdAndCurrentTrue(inst.getId()).orElse(s4.getAcademicYear());
+            FeeStructure fsEce = feeStructRepo.findByInstitutionIdOrderByCreatedAtDesc(inst.getId()).stream()
+                    .filter(fs -> fs.getName().contains("ECE"))
+                    .findFirst()
+                    .orElseGet(() -> {
+                        FeeStructure fs = new FeeStructure();
+                        fs.setInstitution(inst);
+                        fs.setCourse(s4.getCourse());
+                        fs.setSemester(s4.getSemester());
+                        fs.setAcademicYear(ay);
+                        fs.setName("B.Tech ECE — Semester 3 Tuition & Lab Fee");
+                        fs.setTuitionFee(new BigDecimal("54000.00"));
+                        fs.setExamFee(new BigDecimal("3500.00"));
+                        fs.setLabFee(new BigDecimal("6000.00"));
+                        fs.setOtherFee(new BigDecimal("2500.00"));
+                        fs.setTotalFee(new BigDecimal("66000.00"));
+                        fs.setDueDate(LocalDate.now().plusDays(25));
+                        return feeStructRepo.save(fs);
+                    });
+            createStudentFeeAndPayment(inst, s4, fsEce, null, new BigDecimal("40000.00"), "UPI", "UTR202600044512", admin != null ? admin : principal);
+            enriched++;
+        }
+
+        if (s4 != null && signals != null && resultRepo.findByStudentIdOrderByCreatedAtDesc(s4.getId()).isEmpty()) {
+            String eceExamName = "ECE Mid-Semester Examination — Fall 2026";
+            boolean eceExamExists = examRepo.findByInstitutionIdOrderByStartDateDesc(inst.getId()).stream()
+                    .anyMatch(e -> eceExamName.equals(e.getName()));
+            if (!eceExamExists) {
+                AcademicYear ay = yearRepo.findFirstByInstitutionIdAndCurrentTrue(inst.getId()).orElse(s4.getAcademicYear());
+                Examination eceExam = new Examination();
+                eceExam.setInstitution(inst);
+                eceExam.setAcademicYear(ay);
+                eceExam.setCourse(s4.getCourse());
+                eceExam.setSemester(s4.getSemester());
+                eceExam.setName(eceExamName);
+                eceExam.setExamType("SEMESTER");
+                eceExam.setStartDate(LocalDate.now().minusDays(19));
+                eceExam.setEndDate(LocalDate.now().minusDays(14));
+                eceExam.setStatus("PUBLISHED");
+                eceExam.setPublishedAt(Instant.now());
+                eceExam = examRepo.save(eceExam);
+
+                ExamSubject esSignals = createExamSub(eceExam, signals, LocalDate.now().minusDays(19), "B-201");
+                seedStudentMarksAndResult(inst, eceExam, s4, s4.getSemester(), List.of(esSignals),
+                        List.of(new int[]{36, 51, 9}), teacherUser2 != null ? teacherUser2 : admin);
+                enriched++;
+            }
+        }
+
+        // 9. Targeted Notifications for every key person (idempotent by title)
+        enriched += ensureNotification(admin, "Fee Collection Summary Updated",
+                "Verified payments recorded across B.Tech CS and ECE Semester 3 ledgers. Review pending balances in Fees.",
+                "FEE", "/app/fees");
+        enriched += ensureNotification(admin, "Semester 3 Faculty Attendance Logged",
+                "Recent attendance logs are available for CSE and ECE faculty members.",
+                "ATTENDANCE", "/app/faculty");
+        enriched += ensureNotification(hodUser, "Low Attendance Alert — CSE",
+                "Kabir Singh (SAIT-STU-2026-0003) is below the 75% attendance threshold in CS301/CS302/CS303.",
+                "ATTENDANCE", "/app/attendance");
+        enriched += ensureNotification(hodUser, "DBMS Assignment Submissions Ready",
+                "New student submissions for 'ER Diagram & Normalized Schema Design' are awaiting review.",
+                "ASSIGNMENT", "/app/coursework");
+        enriched += ensureNotification(teacherUser1, "Submissions Awaiting Evaluation",
+                "Kabir Singh submitted 'Balanced Binary Trees' and 'CPU Scheduling Algorithm Simulation'.",
+                "ASSIGNMENT", "/app/coursework");
+        enriched += ensureNotification(teacherUser1, "Algorithms Lab Reminder",
+                "CS304L practical session is scheduled for Wednesday 14:00–16:00 in CS-LAB-1.",
+                "GENERAL", "/app/timetable");
+        enriched += ensureNotification(teacherUser2, "ECE Mid-Semester Results Published",
+                "EC301 Signals & Systems mid-semester marks have been published for B.Tech ECE Section A.",
+                "RESULT", "/app/exams");
+        enriched += ensureNotification(teacherUser2, "New Lab Submission Graded",
+                "Isha Reddy's Fourier Transform Signal Filtering Lab evaluation is recorded.",
+                "ASSIGNMENT", "/app/coursework");
+        enriched += ensureNotification(studentUser1, "Fee Balance Reminder",
+                "₹22,500 remains pending on your B.Tech CS Semester 3 fee ledger. Please review before the due date.",
+                "FEE", "/app/fees");
+        enriched += ensureNotification(studentUser1, "DBMS Assignment Feedback Posted",
+                "Dr. Meera Deshmukh graded your ER Diagram & Normalized Schema Design submission (23 / 25).",
+                "ASSIGNMENT", "/app/coursework");
+        enriched += ensureNotification(studentUser2, "Mid-Semester Result Published",
+                "Your Semester 3 marksheet is live with top performance across CS301, CS302, and CS303.",
+                "RESULT", "/app/exams");
+        enriched += ensureNotification(studentUser2, "Academic Merit Scholarship Applied",
+                "MERIT-20 (20% tuition concession) is active on your Semester 3 fee ledger.",
+                "FEE", "/app/fees");
+        enriched += ensureNotification(studentUser3, "Low Attendance Warning",
+                "Your current Semester 3 attendance is below 75%. Please attend upcoming CS301–CS303 sessions regularly.",
+                "ATTENDANCE", "/app/attendance");
+        enriched += ensureNotification(studentUser3, "Pending Semester Fee Notice",
+                "Full Semester 3 fee balance (₹67,500) is pending payment. Check the Fees module for details.",
+                "FEE", "/app/fees");
+        enriched += ensureNotification(studentUser4, "ECE Mid-Semester Result Published",
+                "Your EC301 Signals & Systems mid-semester result (96%) is now available.",
+                "RESULT", "/app/exams");
+        enriched += ensureNotification(studentUser4, "Fourier Transform Lab Graded",
+                "Ananya Verma graded your Fourier Transform Signal Filtering Lab submission (19 / 20).",
+                "ASSIGNMENT", "/app/coursework");
+
+        // 10. Direct Messages between Admin, HOD, Teachers, and Students (only when empty)
+        if (messageRepo.count() == 0) {
+            seedMessage(inst, admin, hodUser, "Semester 3 Academic Review",
+                    "Hi Dr. Deshmukh, please share the CSE attendance summary and any pending lab requirements ahead of the final exams.", true);
+            seedMessage(inst, hodUser, admin, "Re: Semester 3 Academic Review",
+                    "All CSE Section A mid-sem results are published. We are following up with Kabir Singh on his attendance shortage.", false);
+            seedMessage(inst, hodUser, teacherUser1, "CS304L Lab Evaluation Schedule",
+                    "Please finalize the CS304L lab rubric and grade the remaining AVL and CPU scheduling submissions this week.", false);
+            seedMessage(inst, teacherUser1, studentUser1, "AVL Rotation Benchmark Feedback",
+                    "Great benchmark report, Rohan. Consider presenting your asymptotic comparison during Friday's tutorial session.", false);
+            seedMessage(inst, teacherUser1, studentUser3, "Attendance Follow-up — CS301 & CS303",
+                    "Hi Kabir, your attendance has dropped below 75%. Let's meet after Tuesday's OS lecture to plan make-up sessions.", false);
+            seedMessage(inst, studentUser2, hodUser, "Question on BCNF Decomposition",
+                    "Ma'am, for my library ER schema submission, should loan history use a composite primary key with return date?", false);
+            seedMessage(inst, teacherUser2, studentUser4, "ECE Signals Lab Appreciation",
+                    "Well done on the FFT filtering notebook, Isha. Feel free to reference the Laplace workbook for finals prep.", false);
+            seedMessage(inst, admin, teacherUser2, "ECE Fee & Exam Verification",
+                    "Please confirm that all EC301 internal marks are locked before we open final hall ticket generation.", false);
+            enriched += 8;
+        }
+
+        if (enriched > 0) {
+            log.info("Enriched seeded accounts with person-specific data ({} updates/additions).", enriched);
+        }
+    }
+
+    private int setPhoneIfBlank(String email, String phone) {
+        return userRepo.findByEmailIgnoreCaseAndDeletedFalse(email).map(u -> {
+            if (u.getPhone() == null || u.getPhone().isBlank()) {
+                u.setPhone(phone);
+                userRepo.save(u);
+                return 1;
+            }
+            return 0;
+        }).orElse(0);
+    }
+
+    private Faculty enrichFaculty(User user, LocalDate dob, String gender, String bloodGroup,
+                                  String address, String city, String state, String emergencyContact) {
+        if (user == null) return null;
+        return facultyRepo.findByUserIdAndDeletedFalse(user.getId()).map(f -> {
+            boolean dirty = false;
+            if (f.getDateOfBirth() == null) { f.setDateOfBirth(dob); dirty = true; }
+            if (f.getGender() == null || f.getGender().isBlank()) { f.setGender(gender); dirty = true; }
+            if (f.getBloodGroup() == null || f.getBloodGroup().isBlank()) { f.setBloodGroup(bloodGroup); dirty = true; }
+            if (f.getAddress() == null || f.getAddress().isBlank()) { f.setAddress(address); dirty = true; }
+            if (f.getCity() == null || f.getCity().isBlank()) { f.setCity(city); dirty = true; }
+            if (f.getState() == null || f.getState().isBlank()) { f.setState(state); dirty = true; }
+            if (f.getEmergencyContact() == null || f.getEmergencyContact().isBlank()) { f.setEmergencyContact(emergencyContact); dirty = true; }
+            return dirty ? facultyRepo.save(f) : f;
+        }).orElse(null);
+    }
+
+    private int seedFacultyAttendance(Institution inst, Faculty f, User marker, int leaveOffset, String leaveStatus, String remark) {
+        int added = 0;
+        LocalDate start = LocalDate.now().minusDays(5);
+        for (int i = 0; i < 5; i++) {
+            LocalDate dt = start.plusDays(i);
+            if (facAttRepo.findByFacultyIdAndAttendanceDate(f.getId(), dt).isEmpty()) {
+                FacultyAttendance fa = new FacultyAttendance();
+                fa.setInstitution(inst);
+                fa.setFaculty(f);
+                fa.setAttendanceDate(dt);
+                boolean isLeave = (i == leaveOffset && leaveStatus != null);
+                fa.setStatus(isLeave ? leaveStatus : "PRESENT");
+                fa.setRemarks(isLeave ? remark : "Regular campus duty");
+                fa.setMarkedBy(marker);
+                facAttRepo.save(fa);
+                added++;
+            }
+        }
+        return added;
+    }
+
+    private Student enrichStudent(User user, String rollNumber, LocalDate dob, String gender, String bloodGroup,
+                                  String nationality, String category, String guardianEmail, String guardianRelation,
+                                  String address, String city, String state, String postalCode, String previousEducation) {
+        if (user == null) return null;
+        return studentRepo.findByUserIdAndDeletedFalse(user.getId()).map(s -> {
+            boolean dirty = false;
+            if (s.getRollNumber() == null || s.getRollNumber().isBlank()) { s.setRollNumber(rollNumber); dirty = true; }
+            if (s.getDateOfBirth() == null) { s.setDateOfBirth(dob); dirty = true; }
+            if (s.getGender() == null || s.getGender().isBlank()) { s.setGender(gender); dirty = true; }
+            if (s.getBloodGroup() == null || s.getBloodGroup().isBlank()) { s.setBloodGroup(bloodGroup); dirty = true; }
+            if (s.getNationality() == null || s.getNationality().isBlank()) { s.setNationality(nationality); dirty = true; }
+            if (s.getCategory() == null || s.getCategory().isBlank()) { s.setCategory(category); dirty = true; }
+            if (s.getGuardianEmail() == null || s.getGuardianEmail().isBlank()) { s.setGuardianEmail(guardianEmail); dirty = true; }
+            if (s.getGuardianRelation() == null || s.getGuardianRelation().isBlank()) { s.setGuardianRelation(guardianRelation); dirty = true; }
+            if (s.getAddress() == null || s.getAddress().isBlank()) { s.setAddress(address); dirty = true; }
+            if (s.getCity() == null || s.getCity().isBlank()) { s.setCity(city); dirty = true; }
+            if (s.getState() == null || s.getState().isBlank()) { s.setState(state); dirty = true; }
+            if (s.getPostalCode() == null || s.getPostalCode().isBlank()) { s.setPostalCode(postalCode); dirty = true; }
+            if (s.getPreviousEducation() == null || s.getPreviousEducation().isBlank()) { s.setPreviousEducation(previousEducation); dirty = true; }
+            return dirty ? studentRepo.save(s) : s;
+        }).orElse(null);
+    }
+
+    private Assignment ensureAssignment(List<Assignment> existing, Institution inst, Subject sub, Section sec, Faculty fac,
+                                        String title, String desc, Instant due, BigDecimal maxMarks) {
+        if (sub == null || fac == null) return null;
+        return existing.stream()
+                .filter(a -> title.equalsIgnoreCase(a.getTitle()))
+                .findFirst()
+                .orElseGet(() -> {
+                    Assignment a = new Assignment();
+                    a.setInstitution(inst);
+                    a.setSubject(sub);
+                    a.setSection(sec);
+                    a.setFaculty(fac);
+                    a.setTitle(title);
+                    a.setDescription(desc);
+                    a.setDueDate(due);
+                    a.setMaxMarks(maxMarks);
+                    return assignRepo.save(a);
+                });
+    }
+
+    private int ensureSubmission(Assignment a, Student s, String content, String status,
+                                 BigDecimal marks, String feedback, User grader) {
+        if (a == null || s == null) return 0;
+        if (submisRepo.findByAssignmentIdAndStudentId(a.getId(), s.getId()).isPresent()) return 0;
+        Submission sub = new Submission();
+        sub.setAssignment(a);
+        sub.setStudent(s);
+        sub.setContent(content);
+        sub.setStatus(status);
+        sub.setMarksObtained(marks);
+        sub.setFeedback(feedback);
+        sub.setGradedBy(grader);
+        if (grader != null) sub.setGradedAt(Instant.now());
+        submisRepo.save(sub);
+        return 1;
+    }
+
+    private int ensureMaterial(List<StudyMaterial> existing, Institution inst, Subject sub, User uploader,
+                               String title, String desc, String type, String fileName, long sizeBytes) {
+        if (sub == null || uploader == null) return 0;
+        boolean exists = existing.stream().anyMatch(m -> title.equalsIgnoreCase(m.getTitle()));
+        if (exists) return 0;
+        StudyMaterial sm = new StudyMaterial();
+        sm.setInstitution(inst);
+        sm.setSubject(sub);
+        sm.setSemester(sub.getSemester());
+        sm.setUploadedBy(uploader);
+        sm.setTitle(title);
+        sm.setDescription(desc);
+        sm.setMaterialType(type);
+        sm.setFileName(fileName);
+        sm.setFileSizeBytes(sizeBytes);
+        matRepo.save(sm);
+        return 1;
+    }
+
+    private int ensureNotification(User user, String title, String message, String category, String actionUrl) {
+        if (user == null) return 0;
+        boolean exists = notifRepo.findTop50ByUserIdOrderByCreatedAtDesc(user.getId()).stream()
+                .anyMatch(n -> title.equalsIgnoreCase(n.getTitle()));
+        if (exists) return 0;
+        Notification n = new Notification();
+        n.setUser(user);
+        n.setTitle(title);
+        n.setMessage(message);
+        n.setCategory(category);
+        n.setActionUrl(actionUrl);
+        notifRepo.save(n);
+        return 1;
+    }
+
+    private void seedMessage(Institution inst, User sender, User recipient, String subject, String body, boolean read) {
+        if (sender == null || recipient == null) return;
+        Message m = new Message();
+        m.setInstitution(inst);
+        m.setSender(sender);
+        m.setRecipient(recipient);
+        m.setSubject(subject);
+        m.setBody(body);
+        m.setRead(read);
+        if (read) m.setReadAt(Instant.now());
+        messageRepo.save(m);
     }
 
     private void seedGrade(Institution inst, String letter, String min, String max, String gp, String desc, boolean pass) {

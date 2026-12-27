@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, BookOpen } from 'lucide-react';
+import { Plus, BookOpen, Eye, Mail, Phone, MapPin } from 'lucide-react';
 import api, { extractErrorMessage } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -16,6 +16,7 @@ export const FacultyPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState('');
   const [addOpen, setAddOpen] = useState(false);
+  const [selected, setSelected] = useState<any>(null);
   const [assignTarget, setAssignTarget] = useState<any>(null);
   const [assignSubjectId, setAssignSubjectId] = useState('');
   const [form, setForm] = useState({ firstName: '', lastName: '', email: '', phone: '', departmentId: '', designation: 'Assistant Professor', qualification: '', specialization: '', experienceYears: '0', role: 'TEACHER' });
@@ -80,7 +81,7 @@ export const FacultyPage: React.FC = () => {
                   <th className="text-left py-3 px-2">Qualification</th>
                   <th className="text-left py-3 px-2">Assigned Subjects</th>
                   <th className="text-left py-3 px-2">Status</th>
-                  {hasRole('SUPER_ADMIN', 'ADMIN', 'HOD') && <th className="text-right py-3 px-2">Action</th>}
+                  <th className="text-right py-3 px-2">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -97,11 +98,14 @@ export const FacultyPage: React.FC = () => {
                       </div>
                     </td>
                     <td className="py-3 px-2"><Badge variant={statusBadgeVariant(f.status)}>{f.status}</Badge></td>
-                    {hasRole('SUPER_ADMIN', 'ADMIN', 'HOD') && (
-                      <td className="py-3 px-2 text-right">
-                        <Button variant="ghost" size="sm" icon={<BookOpen className="w-3.5 h-3.5" />} onClick={() => setAssignTarget(f)}>Assign</Button>
-                      </td>
-                    )}
+                    <td className="py-3 px-2 text-right">
+                      <div className="inline-flex items-center gap-1">
+                        <Button variant="ghost" size="sm" icon={<Eye className="w-4 h-4" />} onClick={() => setSelected(f)}>View</Button>
+                        {hasRole('SUPER_ADMIN', 'ADMIN', 'HOD') && (
+                          <Button variant="ghost" size="sm" icon={<BookOpen className="w-3.5 h-3.5" />} onClick={() => setAssignTarget(f)}>Assign</Button>
+                        )}
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -109,6 +113,41 @@ export const FacultyPage: React.FC = () => {
           )}
         </div>
       </Card>
+
+      {/* Profile Modal */}
+      <Modal open={!!selected} onClose={() => setSelected(null)} title={selected?.fullName || 'Faculty Profile'} subtitle={selected?.facultyCode}>
+        {selected && (
+          <div className="space-y-5 text-sm">
+            <div className="flex flex-wrap gap-2">
+              <Badge variant={statusBadgeVariant(selected.status)}>{selected.status}</Badge>
+              <Badge variant="info">{selected.departmentName}</Badge>
+              <Badge variant="neutral">{selected.designation}</Badge>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl p-4">
+              <div className="flex items-center gap-2"><Mail className="w-4 h-4 text-slate-400" /> {selected.email}</div>
+              <div className="flex items-center gap-2"><Phone className="w-4 h-4 text-slate-400" /> {selected.phone || 'Not provided'}</div>
+              <div className="flex items-center gap-2 sm:col-span-2"><MapPin className="w-4 h-4 text-slate-400 shrink-0" /> {[selected.address, selected.city, selected.state].filter(Boolean).join(', ') || 'Not provided'}</div>
+              <div><span className="text-slate-500">Qualification:</span> <strong>{selected.qualification || '-'}</strong></div>
+              <div><span className="text-slate-500">Specialization:</span> <strong>{selected.specialization || '-'}</strong></div>
+              <div><span className="text-slate-500">Experience:</span> <strong>{selected.experienceYears ?? 0} yrs</strong></div>
+              <div><span className="text-slate-500">Joined:</span> <strong>{selected.dateOfJoining || '-'}</strong></div>
+              <div><span className="text-slate-500">Date of Birth:</span> <strong>{selected.dateOfBirth || '-'}</strong></div>
+              <div><span className="text-slate-500">Gender / Blood Group:</span> <strong>{[selected.gender, selected.bloodGroup].filter(Boolean).join(' · ') || '-'}</strong></div>
+              <div><span className="text-slate-500">Employment Type:</span> <strong>{selected.employmentType || '-'}</strong></div>
+              <div><span className="text-slate-500">Emergency Contact:</span> <strong>{selected.emergencyContact || '-'}</strong></div>
+              <div className="sm:col-span-2">
+                <span className="text-slate-500">Assigned Subjects:</span>{' '}
+                <div className="flex flex-wrap gap-1.5 mt-1.5">
+                  {(selected.assignedSubjects || []).map((s: any) => (
+                    <Badge key={s.id} variant="info">{s.code} — {s.name}</Badge>
+                  ))}
+                  {(selected.assignedSubjects || []).length === 0 && <span className="text-xs text-slate-400">None assigned</span>}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </Modal>
 
       <Modal open={addOpen} onClose={() => setAddOpen(false)} title="Register Faculty Member">
         <form onSubmit={handleAdd} className="space-y-4">

@@ -213,6 +213,13 @@ public class FacultyController {
         m.put("specialization", f.getSpecialization());
         m.put("experienceYears", f.getExperienceYears());
         m.put("dateOfJoining", f.getDateOfJoining());
+        m.put("dateOfBirth", f.getDateOfBirth());
+        m.put("gender", f.getGender());
+        m.put("bloodGroup", f.getBloodGroup());
+        m.put("address", f.getAddress());
+        m.put("city", f.getCity());
+        m.put("state", f.getState());
+        m.put("emergencyContact", f.getEmergencyContact());
         m.put("employmentType", f.getEmploymentType());
         m.put("status", f.getStatus());
         m.put("assignedSubjects", subjects);

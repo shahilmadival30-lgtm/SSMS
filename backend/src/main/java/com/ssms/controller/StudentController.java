@@ -429,6 +429,8 @@ public class StudentController {
         m.put("dateOfBirth", s.getDateOfBirth());
         m.put("gender", s.getGender());
         m.put("bloodGroup", s.getBloodGroup());
+        m.put("nationality", s.getNationality());
+        m.put("category", s.getCategory());
         m.put("guardianName", s.getGuardianName());
         m.put("guardianPhone", s.getGuardianPhone());
         m.put("guardianEmail", s.getGuardianEmail());
